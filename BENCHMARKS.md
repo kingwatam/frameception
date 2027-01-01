@@ -3,12 +3,19 @@
 ## Results from this workspace
 
 The user reported that an initial capture preview worked on the target laptop.
-No capture benchmark, model inference, image-quality benchmark, or GPU
-performance experiment has been run. Portable unit tests check buffer policy
-and static PE parsing; their runtime is not a performance result.
+No controlled capture benchmark, model inference, image-quality benchmark, or
+GPU performance experiment has been run. Portable unit tests check buffer
+policy and static PE parsing; their runtime is not a performance result.
 Synthetic greyscale tests also check the direction of a CPU reference block
 matcher and that it does not modify its inputs. They do not test the GPU
 shader, real video, scene cuts, or runtime performance.
+
+An initial target-machine run submitted intermediate frames using an
+integrated graphics adapter. This was not a controlled benchmark and did not
+establish picture quality or actual display scan-out. Some observed compositor
+timestamps were later than their recorded receipt QPC; the cause is unknown.
+Do not interpret timestamp subtraction as measured latency until this
+discrepancy is understood.
 
 ## Capture trace
 
@@ -19,9 +26,9 @@ locally using `tools/capture_trace.py`.
 
 The analyser reports median, 95th percentile, and 99th percentile timings for
 compositor-to-receipt, present calls, and receipt-to-present-return. The
-compositor timestamp and receipt time share the QueryPerformanceCounter clock;
-receipt is measured after the frame-pool drain. Negative differences are
-reported separately and excluded from those timing percentiles. Intervals
+compositor timestamp is documented as QPC-based, and receipt is measured after
+the frame-pool drain. Negative differences are reported, and all
+compositor-to-receipt percentiles are suppressed when any occur. Intervals
 between capture timestamps refer only to traced present attempts; repeated
 timestamps are retained and regressions excluded from their median.
 

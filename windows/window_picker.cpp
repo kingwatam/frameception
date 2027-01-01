@@ -1,9 +1,13 @@
 #include "window_picker.h"
 
+#include <dxgi1_2.h>
+#include <winrt/base.h>
+
 #include <algorithm>
 #include <array>
 #include <cwctype>
 #include <initializer_list>
+#include <iostream>
 #include <stdexcept>
 #include <string>
 #include <system_error>
@@ -18,6 +22,7 @@ constexpr int kSearchId = 100;
 constexpr int kListId = 101;
 constexpr int kRefreshId = 102;
 constexpr int kModeId = 103;
+constexpr int kAdapterId = 104;
 constexpr int kCaptureId = IDOK;
 constexpr int kCancelId = IDCANCEL;
 
@@ -37,6 +42,31 @@ struct WindowList {
     std::vector<WindowChoice> windows;
     bool failed = false;
 };
+
+struct AdapterChoice {
+    LUID luid{};
+    UINT vendor = 0;
+    std::wstring name;
+};
+
+std::vector<AdapterChoice> enumerate_adapters() {
+    winrt::com_ptr<IDXGIFactory1> factory;
+    winrt::check_hresult(CreateDXGIFactory1(winrt::guid_of<IDXGIFactory1>(),
+                                            factory.put_void()));
+    std::vector<AdapterChoice> adapters;
+    for (UINT index = 0;; ++index) {
+        winrt::com_ptr<IDXGIAdapter1> adapter;
+        HRESULT result = factory->EnumAdapters1(index, adapter.put());
+        if (result == DXGI_ERROR_NOT_FOUND) break;
+        winrt::check_hresult(result);
+        DXGI_ADAPTER_DESC1 description{};
+        winrt::check_hresult(adapter->GetDesc1(&description));
+        if ((description.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) != 0) continue;
+        adapters.push_back({description.AdapterLuid, description.VendorId,
+                            description.Description});
+    }
+    return adapters;
+}
 
 std::wstring process_name(DWORD pid) {
     HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
@@ -110,6 +140,8 @@ struct PickerState {
     HWND window = nullptr;
     HWND search_label = nullptr;
     HWND search = nullptr;
+    HWND adapter_label = nullptr;
+    HWND adapter = nullptr;
     HWND mode_label = nullptr;
     HWND mode = nullptr;
     HWND list = nullptr;
@@ -119,6 +151,7 @@ struct PickerState {
     HWND cancel = nullptr;
     WindowSelection selected;
     std::vector<WindowChoice> choices;
+    std::vector<AdapterChoice> adapters;
     bool finished = false;
     bool failed = false;
 
@@ -145,13 +178,15 @@ void layout(PickerState const& state, int width, int height) {
     int const button_width = 105;
     int const button_y = (std::max)(0, height - 46);
     int const status_y = (std::max)(0, button_y - 28);
-    int const list_top = 139;
+    int const list_top = 198;
     int const list_height = (std::max)(0, status_y - list_top - 8);
 
     MoveWindow(state.search_label, margin, 12, content_width, 20, TRUE);
     MoveWindow(state.search, margin, 35, content_width, 27, TRUE);
-    MoveWindow(state.mode_label, margin, 73, content_width, 20, TRUE);
-    MoveWindow(state.mode, margin, 96, content_width, 220, TRUE);
+    MoveWindow(state.adapter_label, margin, 73, content_width, 20, TRUE);
+    MoveWindow(state.adapter, margin, 96, content_width, 220, TRUE);
+    MoveWindow(state.mode_label, margin, 132, content_width, 20, TRUE);
+    MoveWindow(state.mode, margin, 155, content_width, 220, TRUE);
     MoveWindow(state.list, margin, list_top, content_width, list_height, TRUE);
     MoveWindow(state.status, margin, status_y, content_width, 22, TRUE);
     MoveWindow(state.refresh, margin, button_y, button_width, 30, TRUE);
@@ -226,6 +261,17 @@ void accept_selection(PickerState& state) {
     state.selected.mode = mode == 1 ? PreviewMode::motion_24
                         : mode == 2 ? PreviewMode::motion_30
                                     : PreviewMode::pass_through;
+    LRESULT adapter_index = SendMessageW(state.adapter, CB_GETCURSEL, 0, 0);
+    if (adapter_index == CB_ERR ||
+        (adapter_index > 0 &&
+         static_cast<std::size_t>(adapter_index - 1) >= state.adapters.size())) {
+        throw std::runtime_error("Invalid graphics adapter selection.");
+    }
+    if (adapter_index > 0) {
+        state.selected.explicit_adapter = true;
+        state.selected.adapter_luid =
+            state.adapters[static_cast<std::size_t>(adapter_index - 1)].luid;
+    }
     DestroyWindow(state.window);
 }
 
@@ -248,6 +294,38 @@ LRESULT CALLBACK picker_proc(HWND hwnd, UINT message, WPARAM wp, LPARAM lp) {
                                          WS_TABSTOP | ES_AUTOHSCROLL, WS_EX_CLIENTEDGE,
                                          kSearchId);
             SendMessageW(state->search, EM_SETLIMITTEXT, 256, 0);
+            state->adapter_label = make_control(
+                hwnd, L"STATIC", L"Graphics adapter (NVIDIA preferred when available):", 0, 0, 0);
+            state->adapter = make_control(hwnd, L"COMBOBOX", L"",
+                                          WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST,
+                                          0, kAdapterId);
+            LRESULT automatic = SendMessageW(
+                state->adapter, CB_ADDSTRING, 0,
+                reinterpret_cast<LPARAM>(L"Automatic (Windows default)"));
+            if (automatic == CB_ERR || automatic == CB_ERRSPACE) {
+                throw std::runtime_error("Could not add the automatic graphics adapter.");
+            }
+            try {
+                state->adapters = enumerate_adapters();
+            } catch (winrt::hresult_error const& error) {
+                std::wcerr << L"Graphics adapter enumeration failed: "
+                           << error.message().c_str() << L'\n';
+                SetWindowTextW(state->adapter_label,
+                               L"Graphics adapter (list unavailable; Windows default only):");
+            }
+            WPARAM preferred = 0;
+            for (std::size_t index = 0; index < state->adapters.size(); ++index) {
+                auto const& adapter = state->adapters[index];
+                LRESULT added = SendMessageW(state->adapter, CB_ADDSTRING, 0,
+                                             reinterpret_cast<LPARAM>(adapter.name.c_str()));
+                if (added == CB_ERR || added == CB_ERRSPACE) {
+                    throw std::runtime_error("Could not add a graphics adapter.");
+                }
+                if (preferred == 0 && adapter.vendor == 0x10de) {
+                    preferred = static_cast<WPARAM>(index + 1);
+                }
+            }
+            SendMessageW(state->adapter, CB_SETCURSEL, preferred, 0);
             state->mode_label = make_control(hwnd, L"STATIC", L"Preview mode:", 0, 0, 0);
             state->mode = make_control(hwnd, L"COMBOBOX", L"",
                                        WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST,
@@ -284,7 +362,7 @@ LRESULT CALLBACK picker_proc(HWND hwnd, UINT message, WPARAM wp, LPARAM lp) {
         case WM_GETMINMAXINFO: {
             auto* info = reinterpret_cast<MINMAXINFO*>(lp);
             info->ptMinTrackSize.x = 560;
-            info->ptMinTrackSize.y = 420;
+            info->ptMinTrackSize.y = 480;
             return 0;
         }
         case WM_COMMAND:
@@ -333,7 +411,7 @@ WindowSelection choose_window() {
     PickerState state;
     HWND picker = CreateWindowExW(
         WS_EX_CONTROLPARENT, kPickerClass, L"Frameception - choose a window",
-        WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 780, 620,
+        WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 780, 680,
         nullptr, nullptr, klass.hInstance, &state);
     if (!picker) throw std::runtime_error("Could not create the window picker.");
     ShowWindow(picker, SW_SHOWNORMAL);

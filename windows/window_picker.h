@@ -13,6 +13,8 @@ enum class PreviewMode {
 struct WindowSelection {
     HWND window = nullptr;
     PreviewMode mode = PreviewMode::pass_through;
+    bool explicit_adapter = false;
+    LUID adapter_luid{};
 };
 
 // Returns a selection with a null window when the user cancels.

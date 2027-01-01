@@ -1,16 +1,17 @@
 Frameception Windows preview
 ===========================
 
-This is an experimental, unsigned window-capture preview. An earlier
-pass-through build displayed a preview on the target laptop. The new picker
-and 2x motion prototype have not yet been tested there.
+This is an experimental, unsigned window-capture preview. An earlier 2x
+build submitted intermediate frames on the target laptop's integrated graphics.
+The graphics-adapter selector has not yet been tested there.
 
 1. Extract all files from the downloaded ZIP into a folder.
 2. Disable HDR for this SDR-only experiment and play an unprotected video
    in a normal, non-minimised window.
-3. Double-click run-preview.cmd. In the picker, select a window and a preview
-   mode, then click Capture. Search by title or application, or click Refresh
-   to update the list. Restore minimised windows before selecting them.
+3. Double-click run-preview.cmd. In the picker, select a window, a graphics
+   adapter, and a preview mode, then click Capture. Search by title or
+   application, or click Refresh to update the list. Restore minimised windows
+   before selecting them. The console prints the graphics adapter used.
 4. Close the preview window to stop. The console remains open so you can
    read errors; press any key to close it.
 
@@ -21,7 +22,7 @@ ghosting, scene-cut artefacts, and added delay are possible. Original sampled
 textures are kept separate from generated frames. Screen refresh can prevent
 even pacing; late intermediates are skipped, and audio is not delayed or
 synchronised by this program. Console counters are present attempts, not
-confirmed display frames.
+confirmed display frames; the same counts appear in the preview window title.
 
 The program needs Windows 10 version 1903 or later, an interactive desktop,
 and a Direct3D 11-capable graphics adapter. The GitHub build requests static

@@ -106,6 +106,14 @@ public:
 
     HWND get() const { return hwnd_; }
 
+    void show_motion_counts(std::uint64_t originals, std::uint64_t intermediates,
+                            std::uint64_t late) {
+        std::wstring title = L"Frameception 2x - originals: " + std::to_wstring(originals)
+                           + L"  intermediates: " + std::to_wstring(intermediates)
+                           + L"  late: " + std::to_wstring(late);
+        SetWindowTextW(hwnd_, title.c_str());
+    }
+
     void resize(graphics::SizeInt32 const& size) {
         auto style = static_cast<DWORD>(GetWindowLongPtrW(hwnd_, GWL_STYLE));
         RECT rect{0, 0, size.Width, size.Height};
@@ -150,10 +158,34 @@ struct Devices {
     winrt::com_ptr<IDXGIFactory2> factory;
 };
 
-Devices make_devices() {
+winrt::com_ptr<IDXGIAdapter1> find_adapter(LUID const& requested) {
+    winrt::com_ptr<IDXGIFactory1> factory;
+    winrt::check_hresult(CreateDXGIFactory1(winrt::guid_of<IDXGIFactory1>(),
+                                            factory.put_void()));
+    for (UINT index = 0;; ++index) {
+        winrt::com_ptr<IDXGIAdapter1> adapter;
+        HRESULT result = factory->EnumAdapters1(index, adapter.put());
+        if (result == DXGI_ERROR_NOT_FOUND) break;
+        winrt::check_hresult(result);
+        DXGI_ADAPTER_DESC1 description{};
+        winrt::check_hresult(adapter->GetDesc1(&description));
+        if ((description.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) == 0 &&
+            description.AdapterLuid.LowPart == requested.LowPart &&
+            description.AdapterLuid.HighPart == requested.HighPart) {
+            return adapter;
+        }
+    }
+    throw std::runtime_error("The selected graphics adapter is no longer available.");
+}
+
+Devices make_devices(frameception::WindowSelection const& selection) {
     Devices result;
+    winrt::com_ptr<IDXGIAdapter1> requested;
+    if (selection.explicit_adapter) requested = find_adapter(selection.adapter_luid);
     winrt::check_hresult(D3D11CreateDevice(
-        nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, D3D11_CREATE_DEVICE_BGRA_SUPPORT,
+        requested.get(), selection.explicit_adapter ? D3D_DRIVER_TYPE_UNKNOWN
+                                                    : D3D_DRIVER_TYPE_HARDWARE,
+        nullptr, D3D11_CREATE_DEVICE_BGRA_SUPPORT,
         nullptr, 0, D3D11_SDK_VERSION, result.d3d.put(), nullptr, result.context.put()));
     auto dxgi_device = result.d3d.as<IDXGIDevice>();
     winrt::com_ptr<IDXGIAdapter> adapter;
@@ -223,14 +255,16 @@ void report(Counters const& count) {
                << L" last_receipt_qpc=" << count.last_receipt_qpc << L'\n';
 }
 
-void run_preview(HWND target, bool trace, frameception::PreviewMode mode) {
+void run_preview(frameception::WindowSelection const& selection, bool trace) {
+    HWND target = selection.window;
+    auto mode = selection.mode;
     if (!capture::GraphicsCaptureSession::IsSupported()) {
         throw std::runtime_error("Windows Graphics Capture is not supported.");
     }
     auto item = item_for_window(target);
     auto size = item.Size();
     validate_size(size);
-    auto devices = make_devices();
+    auto devices = make_devices(selection);
     bool motion = mode != frameception::PreviewMode::pass_through;
     int fps = mode == frameception::PreviewMode::motion_24 ? 24 : 30;
     PreviewWindow preview(size, motion);
@@ -416,6 +450,11 @@ void run_preview(HWND target, bool trace, frameception::PreviewMode mode) {
         auto now = std::chrono::steady_clock::now();
         if (now - last_report >= std::chrono::seconds(2)) {
             report(count);
+            if (motion) {
+                preview.show_motion_counts(count.original_attempts,
+                                           count.intermediate_attempts,
+                                           count.intermediate_late);
+            }
             last_report = now;
         }
     }
@@ -445,7 +484,7 @@ int wmain(int argc, wchar_t** argv) {
                         L"Frameception", MB_OK | MB_ICONINFORMATION);
             return 2;
         }
-        run_preview(selection.window, trace, selection.mode);
+        run_preview(selection, trace);
         return 0;
     } catch (winrt::hresult_error const& error) {
         std::wcerr << L"Windows error 0x" << std::hex

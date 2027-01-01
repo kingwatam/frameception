@@ -61,6 +61,20 @@ class CaptureTraceTests(unittest.TestCase):
         self.assertEqual(result["capture_to_receipt_negative"], 1)
         self.assertIsNone(result["capture_to_receipt_ms_median"])
 
+    def test_mixed_clock_anomaly_suppresses_all_latency_percentiles(self):
+        data = (
+            HEADER
+            + "1,2000000,100,101,102,1000,10,10,0,0\n"
+            + "2,1000000,200,201,202,1000,10,10,0,0\n"
+        )
+        result = summarise(io.StringIO(data))
+        self.assertEqual(result["capture_to_receipt_negative"], 1)
+        self.assertEqual(result["capture_to_receipt_ms_min"], -100.0)
+        self.assertEqual(result["capture_to_receipt_ms_max"], 100.0)
+        self.assertIsNone(result["capture_to_receipt_ms_median"])
+        self.assertIsNone(result["capture_to_receipt_ms_p95"])
+        self.assertIsNone(result["capture_to_receipt_ms_p99"])
+
     def test_large_and_non_round_qpc_values_keep_precision(self):
         large = HEADER + "1,999999999900000,1000000000000000,1000000000000001,1000000000000002,10000000,10,10,0,0\n"
         result = summarise(io.StringIO(large))

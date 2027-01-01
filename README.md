@@ -10,8 +10,9 @@ within the limits of an RTX 2070 Super laptop GPU.
 
 As at 01/01/2027, the user reports that an initial pass-through preview works
 on the target Windows laptop. An experimental 2x motion-interpolation path
-has since compiled on a GitHub-hosted Windows runner, but its shader and
-behaviour have not yet been tested on the target laptop. The development
+has since compiled on a GitHub-hosted Windows runner. An initial laptop log
+shows intermediate present attempts on integrated graphics; displayed frame
+rate and visual quality remain unverified. The development
 sandbox is Debian Linux, with Python 3.13 and network access, but no exposed
 GPU, CUDA, Windows APIs, or display server. No compiler was found on PATH,
 and no Windows mount was found at `/mnt/c`.
@@ -22,8 +23,8 @@ The project currently contains:
   earlier build was reported working on the target laptop. A newer window
   picker has been prepared and needs testing.
 - An experimental GPU block-motion interpolator intended to insert one
-  intermediate frame between sampled capture frames. It has compiled on
-  Windows but is untested on the target laptop.
+  intermediate frame between sampled capture frames. An initial run used
+  integrated graphics; NVIDIA adapter selection still needs testing.
 - A portable reference buffer with bounded capacity, optional age expiry,
   generation resets, and drop counters. It holds payload references unchanged.
 - A static Portable Executable (PE) inspector for the supplied reference DLLs.

@@ -2,11 +2,11 @@
 
 This is an experimental prototype. The user reported that an earlier build
 displayed a pass-through preview on the target laptop. The newer window picker
-and 2x mode have compiled on a GitHub-hosted Windows runner but have not yet
-been tested on the laptop. The program captures one window using Windows
-Graphics Capture (WGC) and displays a Direct3D 11 preview. There is no audio
-processing, super-resolution, or fullscreen overlay. No supplied SVPflow or
-NeuralScreen DLL is used.
+and 2x mode have run on a laptop using integrated graphics, according to the
+console log. A newer graphics-adapter selector needs testing. The program
+captures one window using Windows Graphics Capture (WGC) and displays a Direct3D
+11 preview. There is no audio processing, super-resolution, or fullscreen
+overlay. No supplied SVPflow or NeuralScreen DLL is used.
 
 ## Requirements
 
@@ -43,6 +43,11 @@ and individual browser tabs may not appear, and appearing in the list does not
 guarantee that a window can be captured. The list excludes windows owned by
 the preview process. Close the preview window to stop capture.
 
+The graphics-adapter selector prefers the first NVIDIA adapter if one is
+available, and also offers the Windows default and other hardware adapters.
+The console prints the adapter actually used. Explicit selection can fail on
+some hybrid laptops; if that happens, restart and choose another adapter.
+
 The picker shows window titles locally; the program does not write them to a
 file or send them over the network. A separate console remains open for
 diagnostics. Windows normally draws a coloured capture indicator around the
@@ -55,9 +60,9 @@ display a captured original followed by a warped intermediate. They retain two
 owned input textures and do not write generated pixels into those originals.
 An uncertain block repeats the previous image rather than extrapolating it.
 This is an early block-matching experiment, not NVIDIA FRUC, SVPflow, or a
-neural model. Its build, shader compilation, speed, and picture quality have
-not been verified on the target laptop. The application compiled on a hosted
-Windows runner, which did not compile or run the shader.
+neural model. A user log shows that its shaders initialised and intermediate
+present attempts were submitted on integrated graphics. Actual display rate,
+picture quality, and behaviour on the NVIDIA GPU remain unverified.
 
 The selected input rate samples WGC compositor updates; it does not recover the
 player's decoded-frame timestamps. Unique source frames can be missed and
@@ -69,7 +74,7 @@ presented on a fixed 60 Hz display. Use pass-through if the prototype fails.
 The prototype aims to present the intermediate halfway through the selected
 input interval and skips it if it is too late. Console counters report
 original and intermediate present attempts and late intermediate skips, not
-frames actually displayed.
+frames actually displayed. The same counts appear in the preview window title.
 
 For an optional timing trace, select **Pass-through** in the picker:
 

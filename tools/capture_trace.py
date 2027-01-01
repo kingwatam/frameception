@@ -85,7 +85,11 @@ def summarise(stream):
         / (freq * 10_000)
         for r in rows
     ]
-    valid_capture_ages = [value for value in capture_to_receipt if value >= 0]
+    negative_capture_ages = sum(value < 0 for value in capture_to_receipt)
+    # A negative difference means the two observed timestamps did not behave
+    # as a simple capture-before-receipt latency. Do not report a biased
+    # percentile over only the positive samples.
+    valid_capture_ages = capture_to_receipt if not negative_capture_ages else []
     elapsed_ticks = rows[-1]["present_begin_qpc"] - rows[0]["present_begin_qpc"]
     return {
         "present_attempts": len(rows),
@@ -104,7 +108,9 @@ def summarise(stream):
             right["capture_100ns"] == left["capture_100ns"]
             for left, right in zip(rows, rows[1:])
         ),
-        "capture_to_receipt_negative": len(capture_to_receipt) - len(valid_capture_ages),
+        "capture_to_receipt_negative": negative_capture_ages,
+        "capture_to_receipt_ms_min": min(capture_to_receipt),
+        "capture_to_receipt_ms_max": max(capture_to_receipt),
         "capture_to_receipt_ms_median": (
             statistics.median(valid_capture_ages) if valid_capture_ages else None
         ),
@@ -168,6 +174,8 @@ def main():
     print("Sequence gaps cover acquired frames omitted between traced attempts, not capture-pool loss.")
     print("The superseded count overlaps with sequence gaps; do not add them together.")
     print("Capture intervals exclude timestamp regressions but include repeats.")
+    if result["capture_to_receipt_negative"]:
+        print("Capture-to-receipt percentiles were suppressed because some differences were negative.")
     return 0
 
 
