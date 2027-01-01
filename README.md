@@ -22,6 +22,8 @@ The project currently contains:
 - A portable reference buffer with bounded capacity, optional age expiry,
   generation resets, and drop counters. It holds payload references unchanged.
 - A static Portable Executable (PE) inspector for the supplied reference DLLs.
+- A capture-trace analyser for pacing and compositor-to-receipt timing. It
+  has only been tested with synthetic traces.
 - A read-only Windows environment report script, not yet tested on Windows.
 - Research, security, benchmark, and next-step notes linked below.
 

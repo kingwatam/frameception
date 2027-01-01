@@ -7,6 +7,28 @@ No capture benchmark, model inference, image-quality benchmark, or GPU
 performance experiment has been run. Portable unit tests check buffer policy
 and static PE parsing; their runtime is not a performance result.
 
+## Capture trace
+
+For a short optional trace, use the `--trace` instructions in
+[`windows/README.md`](windows/README.md). The download's `README.txt` also
+explains how to save a trace without installing Python. A trace can be analysed
+locally using `tools/capture_trace.py`.
+
+The analyser reports median, 95th percentile, and 99th percentile timings for
+compositor-to-receipt, present calls, and receipt-to-present-return. The
+compositor timestamp and receipt time share the QueryPerformanceCounter clock;
+receipt is measured after the frame-pool drain. Negative differences are
+reported separately and excluded from those timing percentiles. Intervals
+between capture timestamps refer only to traced present attempts; repeated
+timestamps are retained and regressions excluded from their median.
+
+Present attempts per second includes attempts with a nonzero status and is not
+the rate displayed on the monitor. Sequence gaps count acquired frames omitted
+between traced attempts and overlap with the superseded count. Neither reveals
+frames lost before acquisition. No trace field identifies decoded media frames
+or includes display scan-out, so these results do not establish source cadence
+or end-to-end latency.
+
 ## Minimal protocol
 
 Start with a handful of licensed, versioned frame triplets and short clips.

@@ -39,6 +39,8 @@ def summarise(stream):
             raise ValueError(f"line {line}: invalid frequency or dimensions")
         if row["superseded"] < 0 or row["sequence"] <= 0:
             raise ValueError(f"line {line}: invalid sequence or drop count")
+        if row["capture_100ns"] < 0 or row["receipt_qpc"] < 0:
+            raise ValueError(f"line {line}: negative timestamp")
         if not row["receipt_qpc"] <= row["present_begin_qpc"] <= row["present_end_qpc"]:
             raise ValueError(f"line {line}: receipt/present timestamps are out of order")
         if rows:
@@ -49,6 +51,10 @@ def summarise(stream):
                 raise ValueError(f"line {line}: sequence did not increase")
             if row["receipt_qpc"] < previous["present_end_qpc"]:
                 raise ValueError(f"line {line}: sequential present attempts overlap")
+            if row["superseded"] >= row["sequence"] - previous["sequence"]:
+                raise ValueError(f"line {line}: superseded count exceeds acquisitions")
+        elif row["superseded"] >= row["sequence"]:
+            raise ValueError(f"line {line}: superseded count exceeds acquisitions")
         rows.append(row)
     if not rows:
         raise ValueError("trace has no present attempts")
@@ -67,10 +73,29 @@ def summarise(stream):
         (right["present_begin_qpc"] - left["present_begin_qpc"]) * ms
         for left, right in zip(rows, rows[1:])
     ]
+    capture_intervals = [
+        (right["capture_100ns"] - left["capture_100ns"]) / 10_000.0
+        for left, right in zip(rows, rows[1:])
+        if right["capture_100ns"] >= left["capture_100ns"]
+    ]
+    # SystemRelativeTime is in 100 ns units on the QPC clock. Use integer
+    # arithmetic for the subtraction before converting to milliseconds.
+    capture_to_receipt = [
+        (r["receipt_qpc"] * 10_000_000 - r["capture_100ns"] * freq)
+        / (freq * 10_000)
+        for r in rows
+    ]
+    valid_capture_ages = [value for value in capture_to_receipt if value >= 0]
+    elapsed_ticks = rows[-1]["present_begin_qpc"] - rows[0]["present_begin_qpc"]
     return {
         "present_attempts": len(rows),
         "nonzero_present_statuses": sum(r["status"] != 0 for r in rows),
         "superseded_before_traced_attempts": sum(r["superseded"] for r in rows),
+        "acquired_before_first_trace": rows[0]["sequence"] - 1,
+        "acquired_not_traced_between_attempts": sum(
+            right["sequence"] - left["sequence"] - 1
+            for left, right in zip(rows, rows[1:])
+        ),
         "capture_timestamp_regressions": sum(
             right["capture_100ns"] < left["capture_100ns"]
             for left, right in zip(rows, rows[1:])
@@ -79,16 +104,43 @@ def summarise(stream):
             right["capture_100ns"] == left["capture_100ns"]
             for left, right in zip(rows, rows[1:])
         ),
+        "capture_to_receipt_negative": len(capture_to_receipt) - len(valid_capture_ages),
+        "capture_to_receipt_ms_median": (
+            statistics.median(valid_capture_ages) if valid_capture_ages else None
+        ),
+        "capture_to_receipt_ms_p95": (
+            percentile(valid_capture_ages, 0.95) if valid_capture_ages else None
+        ),
+        "capture_to_receipt_ms_p99": (
+            percentile(valid_capture_ages, 0.99) if valid_capture_ages else None
+        ),
         "present_call_ms_median": statistics.median(present),
         "present_call_ms_p95": percentile(present, 0.95),
+        "present_call_ms_p99": percentile(present, 0.99),
         "receipt_to_return_ms_median": statistics.median(receipt_to_return),
         "receipt_to_return_ms_p95": percentile(receipt_to_return, 0.95),
+        "receipt_to_return_ms_p99": percentile(receipt_to_return, 0.99),
+        "capture_interval_ms_median": (
+            statistics.median(capture_intervals) if capture_intervals else None
+        ),
         "receipt_interval_ms_median": statistics.median(intervals) if intervals else None,
+        "receipt_interval_ms_p95": percentile(intervals, 0.95) if intervals else None,
+        "receipt_interval_ms_p99": percentile(intervals, 0.99) if intervals else None,
         "present_attempt_interval_ms_median": (
             statistics.median(present_intervals) if present_intervals else None
         ),
         "present_attempt_interval_ms_p95": (
             percentile(present_intervals, 0.95) if present_intervals else None
+        ),
+        "present_attempt_interval_ms_p99": (
+            percentile(present_intervals, 0.99) if present_intervals else None
+        ),
+        "present_attempts_per_second": (
+            (len(rows) - 1) * freq / elapsed_ticks if elapsed_ticks > 0 else None
+        ),
+        "observed_size_changes": sum(
+            (right["width"], right["height"]) != (left["width"], left["height"])
+            for left, right in zip(rows, rows[1:])
         ),
     }
 
@@ -109,8 +161,13 @@ def main():
         return 1
     for key, value in result.items():
         print(f"{key}: {value}")
-    print("Times end at Present return, not display scan-out. Capture time is not media PTS.")
-    print("The trace excludes frames dropped on resize, hidden-preview frames, and capture-pool loss.")
+    print("Capture time is compositor time, not media PTS; capture-to-receipt uses QPC.")
+    print("Receipt is sampled after the frame-pool drain, not at the FrameArrived event.")
+    print("Present attempts and return times do not measure display scan-out or end-to-end latency.")
+    print("Timing statistics cover traced present attempts, including nonzero present statuses.")
+    print("Sequence gaps cover acquired frames omitted between traced attempts, not capture-pool loss.")
+    print("The superseded count overlaps with sequence gaps; do not add them together.")
+    print("Capture intervals exclude timestamp regressions but include repeats.")
     return 0
 
 

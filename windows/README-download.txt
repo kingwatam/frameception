@@ -19,6 +19,16 @@ and a Direct3D 11-capable graphics adapter. The GitHub build requests static
 linking of the Visual C++ runtime; its behaviour on a clean computer has not
 been verified. You do not need Visual Studio to run a successful build.
 
+For an optional timing trace, open the extracted folder in File Explorer,
+type powershell in its address bar, and press Enter. Run:
+
+  .\frameception_preview.exe --trace > capture_trace.csv
+
+Select a window in the picker and close the preview normally when finished.
+The CSV is saved in the extracted folder and contains timestamps, dimensions,
+and counters, not window titles. Review it before sharing. It does not measure
+the time at which the screen displays each frame.
+
 Window titles appear in the picker. Review screenshots or logs for private
 information before sharing them. If Windows blocks the unsigned download,
 report the warning; do not disable or bypass security protections.

@@ -56,7 +56,11 @@ python tools\capture_trace.py capture_trace.csv
 
 The CSV contains timing, dimensions, and counters, not window titles. Review
 screenshots and logs before sharing them. Tracing and console output can
-affect performance, so compare with tracing disabled as well.
+affect performance, so compare with tracing disabled as well. The analyser
+summarises compositor-to-receipt time, present-call duration, attempt pacing,
+and sequence gaps. Receipt is recorded after draining the frame pool. The
+trace does not establish source-video cadence, actual scan-out, or end-to-end
+latency; its sequence-gap and superseded counts overlap.
 
 ## First experiment
 

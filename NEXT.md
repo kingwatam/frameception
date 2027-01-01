@@ -5,9 +5,10 @@
    the target laptop. An earlier
    [GitHub build](https://github.com/kingwatam/frameception/actions/runs/53099992353)
    displayed a preview according to the user.
-   Test actual capture, resize, interruption, no feedback, timestamps, and
-   sustained presentation. Follow `windows/README.md` and fix any build or
-   runtime failures before adding a backend.
+    Test actual capture, resize, interruption, no feedback, timestamps, and
+    sustained presentation. Follow `windows/README.md` and fix any build or
+    runtime failures before adding a backend. A trace analyser is prepared for
+    the pacing baseline but has only been tested with synthetic data.
    Obtain a Windows-side environment report and available display refresh
    modes when needed. The read-only `scripts/windows_environment.ps1` is
    prepared but untested. Do not bypass execution policy or request elevation.

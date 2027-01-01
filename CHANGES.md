@@ -25,3 +25,6 @@
 - The user reported that the preview worked on the target laptop, but the
   terminal window list was difficult to use. Prepared a native, scrollable
   picker with search and refresh; it still needs a Windows build and test.
+- Expanded the trace analyser to report pacing, 99th-percentile timings,
+  compositor-to-receipt time, and acquisition gaps. Tested with synthetic
+  traces; real capture timing remains unmeasured.
