@@ -1,2 +1,84 @@
-# frameception
-Experimental Windows window capture and frame interpolation research.
+# Frameception
+
+Frameception is a research project for model-independent video interpolation.
+The first goal is a selected-window, pass-through capture experiment on Windows,
+followed by frame doubling if the capture path works. The longer-term goal is
+better motion reconstruction than conventional SVP at comparable smoothness,
+within the limits of an RTX 2070 Super laptop GPU.
+
+## Current status
+
+As at 01/01/2027, M0 has established a plausible design but has not demonstrated
+Windows capture or interpolation. The development sandbox is Debian Linux, with
+Python 3.13 and network access, but no exposed GPU, CUDA, Windows APIs, or display
+server. No compiler was found on PATH, and no Windows mount was found at
+`/mnt/c`.
+
+The project currently contains:
+
+- A Windows selected-window WGC/D3D11 pass-through preview prototype. Its
+  source has not yet been compiled or run on Windows.
+- A portable reference buffer with bounded capacity, optional age expiry,
+  generation resets, and drop counters. It holds payload references unchanged.
+- A static Portable Executable (PE) inspector for the supplied reference DLLs.
+- A read-only Windows environment report script, not yet tested on Windows.
+- Research, security, benchmark, and next-step notes linked below.
+
+There is **no verified Windows capture, interpolation backend, player
+integration, or measured GPU performance yet**. The Python buffer is a
+reference for testing policy, not a claim about native GPU resource ownership.
+
+## Windows build on GitHub
+
+The manually triggered [Windows preview workflow](.github/workflows/windows-preview.yml)
+is intended to build an x64 preview and upload it as an Actions artifact. It
+has not yet been run. A successful build would not verify capture on a real
+desktop or GPU.
+
+After the workflow is on the repository's default branch, open **Actions**,
+select **Build Windows preview**, and choose **Run workflow**. Open the
+completed run and download **frameception-windows-preview** from its
+Artifacts section. Artifacts require repository access and expire after up
+to 14 days; this is not a GitHub release. The download contains the preview,
+a launcher, instructions, and the Microsoft licence notice.
+
+The workflow only runs when requested. GitHub-hosted Windows jobs and
+artifact storage for a private repository count towards the repository
+owner's [Actions allowance](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+and can incur charges beyond it.
+
+## Test
+
+The portable tests use only the Python standard library:
+
+```sh
+python3 -m unittest discover -s tests -v
+```
+
+`tools/inspect_pe.py` reads PE metadata and strings without executing a file:
+
+```sh
+python3 tools/inspect_pe.py /path/to/reference.dll
+```
+
+For a later Windows check, inspect `scripts/windows_environment.ps1` and run it
+in a normal, non-elevated PowerShell session. It prints the Windows version,
+display adapters and modes, tool availability on the current PATH, and, where
+the PowerShell runtime permits, a Windows Graphics Capture support query. Its
+results have not been validated on Windows. From the project directory:
+
+```powershell
+powershell -NoProfile -File .\scripts\windows_environment.ps1
+```
+
+Review its output before sharing. If local execution policy blocks it, do not
+change or bypass the policy; report the limitation instead.
+
+## Notes
+
+- [Windows preview build and test instructions](windows/README.md)
+- [Architecture and first Windows experiment](ARCHITECTURE.md)
+- [Research and source audit](RESEARCH.md)
+- [Reference provenance and security](SECURITY.md)
+- [Benchmark protocol](BENCHMARKS.md)
+- [Next actions and blockers](NEXT.md)

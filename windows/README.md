@@ -1,0 +1,80 @@
+# Windows pass-through preview
+
+This is an **uncompiled, untested prototype**. It captures one window using
+Windows Graphics Capture (WGC) and copies its frames to a Direct3D 11 preview.
+There is no interpolation, audio processing, super-resolution, or fullscreen
+overlay. No supplied SVPflow or NeuralScreen DLL is used.
+
+## Requirements
+
+- Windows 10 version 1903 or later, with an interactive desktop.
+- A D3D11-capable graphics adapter and an enabled WGC implementation.
+- Visual Studio 2022 C++ tools, CMake 3.20 or later, and a Windows SDK with
+  C++/WinRT projection headers. The exact installed versions have not been
+  tested. A hybrid laptop may capture on a different adapter to the NVIDIA
+  GPU; the program prints the selected adapter.
+
+Do not download or install anything automatically. Inspect the source and
+build configuration before building. No administrator privileges are needed.
+
+## Build and run
+
+The repository also has a manually triggered GitHub Actions build. Its
+download includes `run-preview.cmd` and does not require a local compiler.
+See the [project README](../README.md#windows-build-on-github). The workflow
+and its Windows executable have not been tested yet.
+
+From the project root, with the required tools already installed:
+
+```powershell
+cmake -S windows -B build/preview -G "Visual Studio 17 2022" -A x64
+cmake --build build/preview --config Release
+.\build\preview\Release\frameception_preview.exe
+```
+
+Choose the number of a visible, unprotected window in the console. Enter `0`
+to cancel. Window titles are printed locally to standard error, not written
+to files or sent over the network by the program. The list excludes windows
+owned by the preview process. Close the preview window to stop capture.
+
+For an optional timing trace:
+
+```powershell
+.\build\preview\Release\frameception_preview.exe --trace > capture_trace.csv
+python tools\capture_trace.py capture_trace.csv
+```
+
+The CSV contains timing, dimensions, and counters, not window titles. If
+standard error is also redirected or merged, the resulting log can contain
+window titles. Review files before sharing them. Tracing and console output
+can affect performance, so compare with tracing disabled as well.
+
+## First experiment
+
+1. Disable HDR for this SDR-only experiment. Play an unprotected test video in
+   a normal, non-minimised window and choose it from the list.
+2. Confirm that the preview shows the intended window and does not contain
+   itself. Check whether the player uses a protected or hardware-overlay path
+   if the result is black; do not attempt to bypass protection.
+3. Observe the printed adapter, capture sizes, acquisition counts, and present
+   status. The preview uses a two-frame capture pool and drops older frames if
+   it falls behind. The counters cannot reveal every frame dropped upstream.
+4. Resize, minimise and restore the source, minimise and restore the preview,
+   and close each window. Report errors, freezes, colour differences, and any
+   recursion. Rapid resize, device loss, and restoration after a static source
+   are not yet validated.
+5. If tracing, retain a short trace and compare the source frame counter with
+   the output. Do not interpret `Present` return or the trace summary as
+   actual scan-out time or end-to-end playback latency.
+
+The preview holds its last image if the source produces no new frame. The WGC
+timestamp represents compositor timing, not the media player's source
+timestamp. Scaling, Windows colour management, capture, and display may change
+the original decoded image. The window does not resize independently of the
+capture, and HDR, protected content, exclusive fullscreen, cursor behaviour,
+and multi-monitor transitions are not supported or verified.
+
+The preview's interop and frame-copy pattern is adapted from Microsoft's
+MIT-licensed
+[ScreenCaptureforHWND sample](https://github.com/microsoft/Windows.UI.Composition-Win32-Samples/tree/ee50e2ea137dcef7b82ba504eff7435e5ebf5294/cpp/ScreenCaptureforHWND).
+See [LICENSE.microsoft.txt](LICENSE.microsoft.txt).
