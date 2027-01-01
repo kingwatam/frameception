@@ -175,27 +175,36 @@ winrt::com_ptr<IDXGIAdapter1> find_adapter(LUID const& requested) {
     throw std::runtime_error("The selected graphics adapter is no longer available.");
 }
 
-Devices make_devices(frameception::WindowSelection const& selection) {
+Devices make_devices_on(IDXGIAdapter1* adapter) {
     Devices result;
-    winrt::com_ptr<IDXGIAdapter1> requested;
-    if (selection.explicit_adapter) requested = find_adapter(selection.adapter_luid);
     winrt::check_hresult(D3D11CreateDevice(
-        requested.get(), selection.explicit_adapter ? D3D_DRIVER_TYPE_UNKNOWN
-                                                    : D3D_DRIVER_TYPE_HARDWARE,
+        adapter, adapter ? D3D_DRIVER_TYPE_UNKNOWN : D3D_DRIVER_TYPE_HARDWARE,
         nullptr, D3D11_CREATE_DEVICE_BGRA_SUPPORT,
         nullptr, 0, D3D11_SDK_VERSION, result.d3d.put(), nullptr, result.context.put()));
     auto dxgi_device = result.d3d.as<IDXGIDevice>();
-    winrt::com_ptr<IDXGIAdapter> adapter;
-    winrt::check_hresult(dxgi_device->GetAdapter(adapter.put()));
+    winrt::com_ptr<IDXGIAdapter> used;
+    winrt::check_hresult(dxgi_device->GetAdapter(used.put()));
     DXGI_ADAPTER_DESC description{};
-    winrt::check_hresult(adapter->GetDesc(&description));
+    winrt::check_hresult(used->GetDesc(&description));
     std::wcerr << L"D3D11 adapter: " << description.Description << L'\n';
-    winrt::check_hresult(adapter->GetParent(winrt::guid_of<IDXGIFactory2>(),
-                                            result.factory.put_void()));
+    winrt::check_hresult(used->GetParent(winrt::guid_of<IDXGIFactory2>(),
+                                         result.factory.put_void()));
     winrt::com_ptr<IInspectable> device;
     winrt::check_hresult(CreateDirect3D11DeviceFromDXGIDevice(dxgi_device.get(), device.put()));
     result.capture_device = device.as<direct3d::IDirect3DDevice>();
     return result;
+}
+
+Devices make_devices(frameception::WindowSelection const& selection) {
+    if (!selection.explicit_adapter) return make_devices_on(nullptr);
+    try {
+        auto requested = find_adapter(selection.adapter_luid);
+        return make_devices_on(requested.get());
+    } catch (std::exception const& error) {
+        std::wcerr << L"The selected graphics adapter failed (" << error.what()
+                   << L"); retrying on the Windows default.\n";
+    }
+    return make_devices_on(nullptr);
 }
 
 winrt::com_ptr<IDXGISwapChain1> make_swap_chain(
@@ -261,6 +270,7 @@ void run_preview(frameception::WindowSelection const& selection, bool trace) {
     auto item = item_for_window(target);
     auto size = item.Size();
     validate_size(size);
+    std::wcerr << L"Creating the D3D11 device and capture resources...\n";
     auto devices = make_devices(selection);
     bool motion = mode != frameception::PreviewMode::pass_through;
     int fps = mode == frameception::PreviewMode::motion_24 ? 24 : 30;
@@ -275,6 +285,7 @@ void run_preview(frameception::WindowSelection const& selection, bool trace) {
         std::wcerr << L"Assumed input rate: " << fps
                    << L" fps. This is not decoded-frame detection or audio synchronisation.\n";
     }
+    std::wcerr << L"Creating the capture session...\n";
     auto wake = std::make_shared<Wake>();
     auto pool = capture::Direct3D11CaptureFramePool::CreateFreeThreaded(
         devices.capture_device, directx::DirectXPixelFormat::B8G8R8A8UIntNormalized,

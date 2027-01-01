@@ -41,5 +41,8 @@
   resource-management bugs. Replaced it with live title statistics: output
   present attempts per second, late skips (2x), and the dropped total, in
   both modes. This revision has not yet been built.
+- Made the Windows default adapter the picker default after a user report of
+  the preview not appearing, and added an automatic fallback to it when a
+  chosen adapter fails, with a console line for each setup stage.
 - Suppressed capture-to-receipt percentiles when any timestamp differences are
   negative, as observed in the user's console log.

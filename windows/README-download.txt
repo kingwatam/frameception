@@ -3,7 +3,10 @@ Frameception Windows preview
 
 This is an experimental, unsigned window-capture preview. An earlier 2x
 build submitted intermediate frames on the target laptop's integrated graphics.
-The graphics-adapter selector has not yet been tested there.
+The graphics-adapter selector defaults to the Windows default adapter, the
+only selection shown to work so far; NVIDIA and others are opt-in. If a
+selected adapter fails, the program retries on the Windows default and says
+so in the console.
 
 1. Extract all files from the downloaded ZIP into a folder.
 2. Disable HDR for this SDR-only experiment and play an unprotected video

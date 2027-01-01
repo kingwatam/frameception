@@ -295,7 +295,7 @@ LRESULT CALLBACK picker_proc(HWND hwnd, UINT message, WPARAM wp, LPARAM lp) {
                                          kSearchId);
             SendMessageW(state->search, EM_SETLIMITTEXT, 256, 0);
             state->adapter_label = make_control(
-                hwnd, L"STATIC", L"Graphics adapter (NVIDIA preferred when available):", 0, 0, 0);
+                hwnd, L"STATIC", L"Graphics adapter (Windows default recommended):", 0, 0, 0);
             state->adapter = make_control(hwnd, L"COMBOBOX", L"",
                                           WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST,
                                           0, kAdapterId);
@@ -313,7 +313,6 @@ LRESULT CALLBACK picker_proc(HWND hwnd, UINT message, WPARAM wp, LPARAM lp) {
                 SetWindowTextW(state->adapter_label,
                                L"Graphics adapter (list unavailable; Windows default only):");
             }
-            WPARAM preferred = 0;
             for (std::size_t index = 0; index < state->adapters.size(); ++index) {
                 auto const& adapter = state->adapters[index];
                 LRESULT added = SendMessageW(state->adapter, CB_ADDSTRING, 0,
@@ -321,11 +320,10 @@ LRESULT CALLBACK picker_proc(HWND hwnd, UINT message, WPARAM wp, LPARAM lp) {
                 if (added == CB_ERR || added == CB_ERRSPACE) {
                     throw std::runtime_error("Could not add a graphics adapter.");
                 }
-                if (preferred == 0 && adapter.vendor == 0x10de) {
-                    preferred = static_cast<WPARAM>(index + 1);
-                }
             }
-            SendMessageW(state->adapter, CB_SETCURSEL, preferred, 0);
+            // Default to the Windows default adapter: the only selection shown
+            // to work on this laptop so far. Other adapters are opt-in.
+            SendMessageW(state->adapter, CB_SETCURSEL, 0, 0);
             state->mode_label = make_control(hwnd, L"STATIC", L"Preview mode:", 0, 0, 0);
             state->mode = make_control(hwnd, L"COMBOBOX", L"",
                                        WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST,

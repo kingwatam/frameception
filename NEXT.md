@@ -1,8 +1,8 @@
 # Next actions
 
-1. Build and test the graphics-adapter selector. Prefer the NVIDIA adapter
-   shown in the picker and confirm the actual adapter in the console. An
-   earlier 2x run used integrated graphics.
+1. Build and test the graphics-adapter selector. The picker defaults to the
+   Windows default adapter, the only selection shown to work on this laptop;
+   confirm the actual adapter in the console. Test NVIDIA selection opt-in.
 2. Verify that intermediate images visibly differ from originals, then test
    resizing, interruption, feedback, and sustained presentation. Measure
    actual display pacing, image quality, and audio delay. Investigate logged

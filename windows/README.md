@@ -43,10 +43,11 @@ and individual browser tabs may not appear, and appearing in the list does not
 guarantee that a window can be captured. The list excludes windows owned by
 the preview process. Close the preview window to stop capture.
 
-The graphics-adapter selector prefers the first NVIDIA adapter if one is
-available, and also offers the Windows default and other hardware adapters.
-The console prints the adapter actually used. Explicit selection can fail on
-some hybrid laptops; if that happens, restart and choose another adapter.
+The graphics-adapter selector defaults to the Windows default adapter, the
+only selection shown to work on this laptop so far. NVIDIA and other hardware
+adapters are opt-in choices. If a selected adapter fails, the program logs the
+error and retries on the Windows default. The console prints the adapter
+actually used and a line for each setup stage, so a failure names the stage.
 
 The picker shows window titles locally; the program does not write them to a
 file or send them over the network. A separate console remains open for
