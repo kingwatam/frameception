@@ -18,3 +18,6 @@
   traces, an independently testable trace analyser, and Windows build notes.
 - Prepared a manually triggered GitHub Actions build and download instructions.
   The workflow has not been run.
+- Uploaded project sources to the public repository. GitHub rejected the
+  workflow path for the connected credential, so a copy is provided as a
+  template for a repository owner to install.

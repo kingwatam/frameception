@@ -30,10 +30,14 @@ reference for testing policy, not a claim about native GPU resource ownership.
 
 ## Windows build on GitHub
 
-The manually triggered [Windows preview workflow](.github/workflows/windows-preview.yml)
-is intended to build an x64 preview and upload it as an Actions artifact. It
-has not yet been run. A successful build would not verify capture on a real
-desktop or GPU.
+The manually triggered Windows preview workflow is intended to build an x64
+preview and upload it as an Actions artifact. It has not yet been run. A
+successful build would not verify capture on a real desktop or GPU.
+
+GitHub Actions looks for the workflow at
+`.github/workflows/windows-preview.yml`. If it is not present in the
+repository, a repository owner can copy the
+[workflow template](windows/windows-preview.workflow.yml) there and commit it.
 
 After the workflow is on the repository's default branch, open **Actions**,
 select **Build Windows preview**, and choose **Run workflow**. Open the
