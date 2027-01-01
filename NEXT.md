@@ -1,8 +1,9 @@
 # Next actions
 
-1. Build the revised picker and 2x motion prototype with GitHub Actions, then
-   test scrolling, search, refresh, untitled windows, minimised windows, and
-   cancellation on the target laptop. An earlier
+1. Test the revised picker and 2x motion prototype on the target laptop. The
+   [2x build](https://github.com/kingwatam/frameception/actions/runs/53104826483)
+   compiled but did not test the shader or graphics output. Check scrolling,
+   search, refresh, untitled windows, minimised windows, and cancellation. An earlier
    [GitHub build](https://github.com/kingwatam/frameception/actions/runs/53099992353)
    displayed a preview according to the user.
     Test pass-through and 2x capture, resize, interruption, no feedback, and
@@ -30,5 +31,5 @@
 Blockers: the current sandbox has no Windows desktop, compiler, GPU, CUDA, or
 graphics session. The initial Windows preview compiled in GitHub Actions and
 was reported working on the target laptop. The revised picker and 2x backend
-have not been built or tested on Windows; licence compatibility for other
-backends and target-device performance remain unverified.
+have compiled but have not been tested on the laptop; shader behaviour, licence
+compatibility for other backends, and target-device performance remain unverified.

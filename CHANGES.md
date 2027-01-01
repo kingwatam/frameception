@@ -29,5 +29,8 @@
   compositor-to-receipt time, and acquisition gaps. Tested with synthetic
   traces; real capture timing remains unmeasured.
 - Added an experimental D3D11 block-motion 2x path and a small synthetic CPU
-  reference. The Windows build, GPU shader, visual quality, pacing, and audio
-  delay have not yet been tested.
+  reference. The [Windows build](https://github.com/kingwatam/frameception/actions/runs/53104826483)
+  succeeded; its GPU shader, visual quality, pacing, and audio delay have not
+  yet been tested.
+- Added a Windows-only test that compiles the embedded shaders without a
+  capture session. It has not yet been run on Windows.

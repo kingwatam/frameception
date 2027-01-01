@@ -2,10 +2,11 @@
 
 This is an experimental prototype. The user reported that an earlier build
 displayed a pass-through preview on the target laptop. The newer window picker
-and 2x mode have not yet been built or tested there. The program captures one
-window using Windows Graphics Capture (WGC) and displays a Direct3D 11 preview.
-There is no audio processing, super-resolution, or fullscreen overlay. No
-supplied SVPflow or NeuralScreen DLL is used.
+and 2x mode have compiled on a GitHub-hosted Windows runner but have not yet
+been tested on the laptop. The program captures one window using Windows
+Graphics Capture (WGC) and displays a Direct3D 11 preview. There is no audio
+processing, super-resolution, or fullscreen overlay. No supplied SVPflow or
+NeuralScreen DLL is used.
 
 ## Requirements
 
@@ -23,8 +24,8 @@ build configuration before building. No administrator privileges are needed.
 
 The repository also has a manually triggered GitHub Actions build. Its
 download includes `run-preview.cmd` and does not require a local compiler.
-See the [project README](../README.md#windows-build-on-github). A previous
-workflow build succeeded; the current revision still needs a Windows build.
+See the [project README](../README.md#windows-build-on-github). The 2x
+prototype compiled in GitHub Actions; it still needs a laptop test.
 
 From the project root, with the required tools already installed:
 
@@ -55,7 +56,8 @@ owned input textures and do not write generated pixels into those originals.
 An uncertain block repeats the previous image rather than extrapolating it.
 This is an early block-matching experiment, not NVIDIA FRUC, SVPflow, or a
 neural model. Its build, shader compilation, speed, and picture quality have
-not been verified on Windows.
+not been verified on the target laptop. The application compiled on a hosted
+Windows runner, which did not compile or run the shader.
 
 The selected input rate samples WGC compositor updates; it does not recover the
 player's decoded-frame timestamps. Unique source frames can be missed and
