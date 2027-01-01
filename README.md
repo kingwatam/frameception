@@ -25,6 +25,8 @@ The project currently contains:
 - An experimental GPU block-motion interpolator intended to insert one
   intermediate frame between sampled capture frames. An initial run used
   integrated graphics; NVIDIA adapter selection still needs testing.
+- Live present-attempt and drop statistics in the preview window title, in
+  pass-through and 2x modes.
 - A portable reference buffer with bounded capacity, optional age expiry,
   generation resets, and drop counters. It holds payload references unchanged.
 - A static Portable Executable (PE) inspector for the supplied reference DLLs.

@@ -72,9 +72,13 @@ the source player's audio is untouched. The `Present` attempts do not guarantee
 an actual doubled display rate. In particular, 48 fps cannot be evenly
 presented on a fixed 60 Hz display. Use pass-through if the prototype fails.
 The prototype aims to present the intermediate halfway through the selected
-input interval and skips it if it is too late. Console counters report
-original and intermediate present attempts and late intermediate skips, not
-frames actually displayed. The same counts appear in the preview window title.
+input interval and skips it if it is too late. The preview window title shows
+live statistics, updated about once a second: output present attempts per
+second, cumulative late intermediate skips (2x mode), and the cumulative
+dropped total (superseded, resize, minimised, and rate-skipped frames).
+These are present
+attempts, not frames confirmed as displayed. The console prints cumulative
+counters every two seconds.
 
 For an optional timing trace, select **Pass-through** in the picker:
 

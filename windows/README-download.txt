@@ -21,8 +21,10 @@ not decoded video frames, so it can skip or repeat source frames. Block edges,
 ghosting, scene-cut artefacts, and added delay are possible. Original sampled
 textures are kept separate from generated frames. Screen refresh can prevent
 even pacing; late intermediates are skipped, and audio is not delayed or
-synchronised by this program. Console counters are present attempts, not
-confirmed display frames; the same counts appear in the preview window title.
+synchronised by this program. The preview window title shows live output
+attempts per second and dropped counts; the console prints cumulative
+counters every two seconds. These are present attempts, not confirmed
+display frames.
 
 The program needs Windows 10 version 1903 or later, an interactive desktop,
 and a Direct3D 11-capable graphics adapter. The GitHub build requests static

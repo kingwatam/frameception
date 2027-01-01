@@ -36,7 +36,10 @@
   capture session. It has not yet been run on Windows.
 - Analysed a user-provided 2x log: intermediate presents were attempted on
   integrated graphics. Added an adapter selector that prefers NVIDIA when available;
-  this selector has not yet been built or tested. Present-attempt counts now
-  appear in the preview title as well as the console.
+  this selector has not yet been built or tested.
+- Removed an unshipped, defective on-video text overlay after review found
+  resource-management bugs. Replaced it with live title statistics: output
+  present attempts per second, late skips (2x), and the dropped total, in
+  both modes. This revision has not yet been built.
 - Suppressed capture-to-receipt percentiles when any timestamp differences are
   negative, as observed in the user's console log.

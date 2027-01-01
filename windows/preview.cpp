@@ -23,6 +23,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdint>
+#include <cstdio>
 #include <iostream>
 #include <memory>
 #include <stdexcept>
@@ -106,12 +107,8 @@ public:
 
     HWND get() const { return hwnd_; }
 
-    void show_motion_counts(std::uint64_t originals, std::uint64_t intermediates,
-                            std::uint64_t late) {
-        std::wstring title = L"Frameception 2x - originals: " + std::to_wstring(originals)
-                           + L"  intermediates: " + std::to_wstring(intermediates)
-                           + L"  late: " + std::to_wstring(late);
-        SetWindowTextW(hwnd_, title.c_str());
+    void show_stats(std::wstring const& text) {
+        SetWindowTextW(hwnd_, text.c_str());
     }
 
     void resize(graphics::SizeInt32 const& size) {
@@ -303,6 +300,12 @@ void run_preview(frameception::WindowSelection const& selection, bool trace) {
     Counters count;
     auto last_report = std::chrono::steady_clock::now();
     auto last_motion_pair = last_report;
+    // Live title statistics are computed over consecutive one-second windows.
+    struct StatsWindow {
+        std::chrono::steady_clock::time_point start;
+        std::uint64_t presents = 0;
+    };
+    StatsWindow stats{last_report, 0};
     bool running = true;
     bool target_minimised = false;
     while (running) {
@@ -448,13 +451,30 @@ void run_preview(frameception::WindowSelection const& selection, bool trace) {
             }
         }
         auto now = std::chrono::steady_clock::now();
+        if (now - stats.start >= std::chrono::seconds(1)) {
+            double seconds = std::chrono::duration<double>(now - stats.start).count();
+            std::uint64_t presents = count.original_attempts + count.intermediate_attempts;
+            std::uint64_t dropped = count.superseded + count.resize_dropped +
+                                    count.hidden_dropped + count.rate_skipped;
+            wchar_t title[192];
+            if (motion) {
+                swprintf_s(title, L"Frameception 2x (%d fps input) | out %.1f/s"
+                                  L" | late total %llu | dropped total %llu",
+                           fps,
+                           static_cast<double>(presents - stats.presents) / seconds,
+                           static_cast<unsigned long long>(count.intermediate_late),
+                           static_cast<unsigned long long>(dropped));
+            } else {
+                swprintf_s(title, L"Frameception pass-through | out %.1f/s"
+                                  L" | dropped total %llu",
+                           static_cast<double>(presents - stats.presents) / seconds,
+                           static_cast<unsigned long long>(dropped));
+            }
+            preview.show_stats(title);
+            stats = {now, presents};
+        }
         if (now - last_report >= std::chrono::seconds(2)) {
             report(count);
-            if (motion) {
-                preview.show_motion_counts(count.original_attempts,
-                                           count.intermediate_attempts,
-                                           count.intermediate_late);
-            }
             last_report = now;
         }
     }
