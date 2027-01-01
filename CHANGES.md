@@ -14,10 +14,11 @@
   the first capture experiment and benchmark protocol.
 - Compared the later 64-bit attachments with the archive byte for byte and
   checked their release context against SVP's changelog.
-- Added an uncompiled WGC/D3D11 pass-through preview with optional timing
+- Added a WGC/D3D11 pass-through preview with optional timing
   traces, an independently testable trace analyser, and Windows build notes.
 - Prepared a manually triggered GitHub Actions build and download instructions.
-  The workflow has not been run.
 - Uploaded project sources to the public repository. GitHub rejected the
-  workflow path for the connected credential, so a copy is provided as a
-  template for a repository owner to install.
+  workflow path for the connected credential; the owner installed the
+  prepared workflow.
+- The first GitHub-hosted Windows build passed its tests, compiled the preview,
+  and uploaded an artifact. Capture on the target laptop remains untested.

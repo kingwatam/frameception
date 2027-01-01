@@ -17,7 +17,8 @@ server. No compiler was found on PATH, and no Windows mount was found at
 The project currently contains:
 
 - A Windows selected-window WGC/D3D11 pass-through preview prototype. Its
-  source has not yet been compiled or run on Windows.
+  source has compiled on a GitHub-hosted Windows runner but has not yet been
+  tested on the target laptop.
 - A portable reference buffer with bounded capacity, optional age expiry,
   generation resets, and drop counters. It holds payload references unchanged.
 - A static Portable Executable (PE) inspector for the supplied reference DLLs.
@@ -30,9 +31,10 @@ reference for testing policy, not a claim about native GPU resource ownership.
 
 ## Windows build on GitHub
 
-The manually triggered Windows preview workflow is intended to build an x64
-preview and upload it as an Actions artifact. It has not yet been run. A
-successful build would not verify capture on a real desktop or GPU.
+The manually triggered Windows preview workflow builds an x64 preview and
+uploads it as an Actions artifact. The
+[first build](https://github.com/kingwatam/frameception/actions/runs/53099992353)
+succeeded on 01/01/2027. It did not test capture on a real desktop or GPU.
 
 GitHub Actions looks for the workflow at
 `.github/workflows/windows-preview.yml`. If it is not present in the
@@ -43,8 +45,9 @@ After the workflow is on the repository's default branch, open **Actions**,
 select **Build Windows preview**, and choose **Run workflow**. Open the
 completed run and download **frameception-windows-preview** from its
 Artifacts section. Artifacts require repository access and expire after up
-to 14 days; this is not a GitHub release. The download contains the preview,
-a launcher, instructions, and the Microsoft licence notice.
+to 14 days; this is not a GitHub release. The workflow packages the preview,
+a launcher, instructions, and the Microsoft licence notice. The first
+download has not yet been tested on the target laptop.
 
 The workflow only runs when requested. GitHub-hosted Windows jobs and
 artifact storage for a private repository count towards the repository

@@ -1,9 +1,10 @@
 # Windows pass-through preview
 
-This is an **uncompiled, untested prototype**. It captures one window using
-Windows Graphics Capture (WGC) and copies its frames to a Direct3D 11 preview.
-There is no interpolation, audio processing, super-resolution, or fullscreen
-overlay. No supplied SVPflow or NeuralScreen DLL is used.
+This is an experimental prototype. It has compiled on a GitHub-hosted Windows
+runner, but capture has not been tested on the target laptop. It captures one
+window using Windows Graphics Capture (WGC) and copies its frames to a Direct3D
+11 preview. There is no interpolation, audio processing, super-resolution, or
+fullscreen overlay. No supplied SVPflow or NeuralScreen DLL is used.
 
 ## Requirements
 
@@ -22,7 +23,8 @@ build configuration before building. No administrator privileges are needed.
 The repository also has a manually triggered GitHub Actions build. Its
 download includes `run-preview.cmd` and does not require a local compiler.
 See the [project README](../README.md#windows-build-on-github). The workflow
-and its Windows executable have not been tested yet.
+has built successfully, but its Windows executable has not been tested on
+the target laptop.
 
 From the project root, with the required tools already installed:
 
