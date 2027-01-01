@@ -15,7 +15,7 @@ framework. Super-resolution is optional and outside the first experiment.
 
 ## Capture and lifetime
 
-- Prefer the system picker for the first test. Capture a window, not our own
+- Use a window-only picker for the first test. Capture a window, not our own
   preview. A monitor capture needs separate feedback prevention; Microsoft
   documents `WDA_EXCLUDEFROMCAPTURE` for a top-level window owned by our
   process on Windows 10 version 2004 or later. Check the return value and test
@@ -67,11 +67,12 @@ captures to a swap chain; its `SimpleCapture.cpp` was inspected, not built.
 1. Confirm OS build, graphics adapters, display mode, and the available build
    tools with `scripts/windows_environment.ps1`. Do not install or elevate
    anything automatically.
-2. Build the untested native capture/preview prototype in `windows/` using a
-   locally available Windows SDK. It uses a separate preview window, a two-frame
-   capture pool, SDR BGRA, and no interpolation or super-resolution. It lists
-   visible windows locally instead of using the system picker, so it can
-   restrict this experiment to a window rather than a monitor.
+2. Build the native capture/preview prototype in `windows/` locally or with
+   GitHub Actions. It uses a separate preview window, a two-frame capture
+   pool, SDR BGRA, and no interpolation or super-resolution. Its local picker
+   lists visible windows rather than monitors. An earlier build displayed a
+   preview on the target laptop, according to the user; the new picker needs
+   testing.
 3. Capture a test window with a visible frame counter. Log frame-pool
    timestamps, receipt times, sizes, queue drops, present attempts, errors,
    and the selected adapter. Verify colour patches and a 1:1 pixel comparison

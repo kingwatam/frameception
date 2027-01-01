@@ -16,6 +16,8 @@
 #include <winrt/Windows.Graphics.DirectX.h>
 #include <winrt/Windows.Graphics.DirectX.Direct3D11.h>
 
+#include "window_picker.h"
+
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -50,60 +52,6 @@ constexpr DWORD kExcludeFromCapture = 0x00000011;
 
 [[noreturn]] void fail_win32(char const* what) {
     throw std::system_error(static_cast<int>(GetLastError()), std::system_category(), what);
-}
-
-struct WindowChoice {
-    HWND handle;
-    std::wstring title;
-};
-
-struct WindowList {
-    std::vector<WindowChoice> windows;
-    bool failed = false;
-};
-
-BOOL CALLBACK enumerate_window(HWND hwnd, LPARAM parameter) {
-    auto& list = *reinterpret_cast<WindowList*>(parameter);
-    if (!IsWindowVisible(hwnd)) return TRUE;
-    DWORD pid = 0;
-    GetWindowThreadProcessId(hwnd, &pid);
-    if (pid == 0 || pid == GetCurrentProcessId()) return TRUE;
-    int length = (std::min)(GetWindowTextLengthW(hwnd), 512);
-    if (length <= 0) return TRUE;
-    try {
-        std::wstring title(static_cast<std::size_t>(length) + 1, L'\0');
-        int copied = GetWindowTextW(hwnd, title.data(), length + 1);
-        if (copied > 0) {
-            title.resize(static_cast<std::size_t>(copied));
-            list.windows.push_back({hwnd, std::move(title)});
-        }
-    } catch (...) {
-        list.failed = true;
-        return FALSE;
-    }
-    return TRUE;
-}
-
-HWND choose_window() {
-    WindowList list;
-    if (!EnumWindows(enumerate_window, reinterpret_cast<LPARAM>(&list)) || list.failed) {
-        throw std::runtime_error("Could not enumerate windows.");
-    }
-    if (list.windows.empty()) throw std::runtime_error("No visible titled windows found.");
-    std::wcerr << L"Choose a window to capture. Titles are shown locally only.\n";
-    for (std::size_t i = 0; i < list.windows.size(); ++i) {
-        std::wcerr << (i + 1) << L": " << list.windows[i].title << L'\n';
-    }
-    std::wcerr << L"Window number (0 to cancel): " << std::flush;
-    std::size_t selection = 0;
-    if (!(std::wcin >> selection) || selection == 0 || selection > list.windows.size()) {
-        return nullptr;
-    }
-    HWND hwnd = list.windows[selection - 1].handle;
-    if (!IsWindow(hwnd) || IsIconic(hwnd)) {
-        throw std::runtime_error("The selected window was closed or minimised.");
-    }
-    return hwnd;
 }
 
 LRESULT CALLBACK window_proc(HWND hwnd, UINT message, WPARAM wp, LPARAM lp) {
@@ -424,7 +372,7 @@ int wmain(int argc, wchar_t** argv) {
     try {
         winrt::init_apartment(winrt::apartment_type::multi_threaded);
         SetProcessDPIAware();
-        HWND target = choose_window();
+        HWND target = frameception::choose_window();
         if (!target) return 0;
         run_preview(target, trace);
         return 0;

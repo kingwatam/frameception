@@ -21,4 +21,7 @@
   workflow path for the connected credential; the owner installed the
   prepared workflow.
 - The first GitHub-hosted Windows build passed its tests, compiled the preview,
-  and uploaded an artifact. Capture on the target laptop remains untested.
+  and uploaded an artifact without testing graphics capture on the runner.
+- The user reported that the preview worked on the target laptop, but the
+  terminal window list was difficult to use. Prepared a native, scrollable
+  picker with search and refresh; it still needs a Windows build and test.

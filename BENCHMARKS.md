@@ -2,9 +2,10 @@
 
 ## Results from this workspace
 
-No model inference, image-quality benchmark, graphics capture, or GPU
+The user reported that an initial capture preview worked on the target laptop.
+No capture benchmark, model inference, image-quality benchmark, or GPU
 performance experiment has been run. Portable unit tests check buffer policy
-and static PE parsing only; their runtime is not a performance result.
+and static PE parsing; their runtime is not a performance result.
 
 ## Minimal protocol
 

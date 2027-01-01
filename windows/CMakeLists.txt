@@ -5,11 +5,11 @@ if(NOT WIN32)
     message(FATAL_ERROR "The capture preview requires Windows.")
 endif()
 
-add_executable(frameception_preview preview.cpp)
+add_executable(frameception_preview preview.cpp window_picker.cpp)
 target_compile_features(frameception_preview PRIVATE cxx_std_17)
 target_compile_definitions(frameception_preview PRIVATE
     WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE _WIN32_WINNT=0x0A00)
-target_link_libraries(frameception_preview PRIVATE d3d11 dxgi windowsapp user32)
+target_link_libraries(frameception_preview PRIVATE d3d11 dxgi windowsapp user32 gdi32)
 
 # C++/WinRT projection headers are part of a suitable Windows SDK. Explicitly
 # add their location when the SDK environment is available.

@@ -1,10 +1,11 @@
 # Windows pass-through preview
 
-This is an experimental prototype. It has compiled on a GitHub-hosted Windows
-runner, but capture has not been tested on the target laptop. It captures one
-window using Windows Graphics Capture (WGC) and copies its frames to a Direct3D
-11 preview. There is no interpolation, audio processing, super-resolution, or
-fullscreen overlay. No supplied SVPflow or NeuralScreen DLL is used.
+This is an experimental prototype. The user reported that an earlier build
+displayed a preview on the target laptop. The newer window picker still needs
+testing there. The program captures one window using Windows Graphics Capture
+(WGC) and copies its frames to a Direct3D 11 preview. There is no interpolation,
+audio processing, super-resolution, or fullscreen overlay. No supplied SVPflow
+or NeuralScreen DLL is used.
 
 ## Requirements
 
@@ -22,9 +23,8 @@ build configuration before building. No administrator privileges are needed.
 
 The repository also has a manually triggered GitHub Actions build. Its
 download includes `run-preview.cmd` and does not require a local compiler.
-See the [project README](../README.md#windows-build-on-github). The workflow
-has built successfully, but its Windows executable has not been tested on
-the target laptop.
+See the [project README](../README.md#windows-build-on-github). A previous
+workflow build succeeded; the current revision still needs a Windows build.
 
 From the project root, with the required tools already installed:
 
@@ -34,10 +34,18 @@ cmake --build build/preview --config Release
 .\build\preview\Release\frameception_preview.exe
 ```
 
-Choose the number of a visible, unprotected window in the console. Enter `0`
-to cancel. Window titles are printed locally to standard error, not written
-to files or sent over the network by the program. The list excludes windows
-owned by the preview process. Close the preview window to stop capture.
+Choose a visible, unprotected window in the picker and click **Capture**.
+Use the search box or **Refresh** when needed. The scrollable list includes
+visible top-level windows without titles, labelled with the application name
+or process ID. Restore minimised windows before selecting them. Hidden windows
+and individual browser tabs may not appear, and appearing in the list does not
+guarantee that a window can be captured. The list excludes windows owned by
+the preview process. Close the preview window to stop capture.
+
+The picker shows window titles locally; the program does not write them to a
+file or send them over the network. A separate console remains open for
+diagnostics. Windows normally draws a coloured capture indicator around the
+captured window; the prototype does not disable it.
 
 For an optional timing trace:
 
@@ -46,10 +54,9 @@ For an optional timing trace:
 python tools\capture_trace.py capture_trace.csv
 ```
 
-The CSV contains timing, dimensions, and counters, not window titles. If
-standard error is also redirected or merged, the resulting log can contain
-window titles. Review files before sharing them. Tracing and console output
-can affect performance, so compare with tracing disabled as well.
+The CSV contains timing, dimensions, and counters, not window titles. Review
+screenshots and logs before sharing them. Tracing and console output can
+affect performance, so compare with tracing disabled as well.
 
 ## First experiment
 

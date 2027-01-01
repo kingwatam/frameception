@@ -8,33 +8,35 @@ within the limits of an RTX 2070 Super laptop GPU.
 
 ## Current status
 
-As at 01/01/2027, M0 has established a plausible design but has not demonstrated
-Windows capture or interpolation. The development sandbox is Debian Linux, with
-Python 3.13 and network access, but no exposed GPU, CUDA, Windows APIs, or display
-server. No compiler was found on PATH, and no Windows mount was found at
-`/mnt/c`.
+As at 01/01/2027, the user reports that an initial pass-through preview works
+on the target Windows laptop. It has not been benchmarked and does not yet
+interpolate. The development sandbox is Debian Linux, with Python 3.13 and
+network access, but no exposed GPU, CUDA, Windows APIs, or display server. No
+compiler was found on PATH, and no Windows mount was found at `/mnt/c`.
 
 The project currently contains:
 
-- A Windows selected-window WGC/D3D11 pass-through preview prototype. Its
-  source has compiled on a GitHub-hosted Windows runner but has not yet been
-  tested on the target laptop.
+- A Windows selected-window WGC/D3D11 pass-through preview prototype. An
+  earlier build was reported working on the target laptop. A newer window
+  picker has been prepared and needs testing.
 - A portable reference buffer with bounded capacity, optional age expiry,
   generation resets, and drop counters. It holds payload references unchanged.
 - A static Portable Executable (PE) inspector for the supplied reference DLLs.
 - A read-only Windows environment report script, not yet tested on Windows.
 - Research, security, benchmark, and next-step notes linked below.
 
-There is **no verified Windows capture, interpolation backend, player
-integration, or measured GPU performance yet**. The Python buffer is a
-reference for testing policy, not a claim about native GPU resource ownership.
+There is **no interpolation backend, player integration, or measured GPU
+performance yet**. The initial capture report is not a benchmark. The Python
+buffer is a reference for testing policy, not a claim about native GPU resource
+ownership.
 
 ## Windows build on GitHub
 
 The manually triggered Windows preview workflow builds an x64 preview and
 uploads it as an Actions artifact. The
 [first build](https://github.com/kingwatam/frameception/actions/runs/53099992353)
-succeeded on 01/01/2027. It did not test capture on a real desktop or GPU.
+succeeded on 01/01/2027. It did not test capture on a real desktop or GPU;
+the current revision requires another build.
 
 GitHub Actions looks for the workflow at
 `.github/workflows/windows-preview.yml`. If it is not present in the
@@ -46,8 +48,8 @@ select **Build Windows preview**, and choose **Run workflow**. Open the
 completed run and download **frameception-windows-preview** from its
 Artifacts section. Artifacts require repository access and expire after up
 to 14 days; this is not a GitHub release. The workflow packages the preview,
-a launcher, instructions, and the Microsoft licence notice. The first
-download has not yet been tested on the target laptop.
+a launcher, instructions, and the Microsoft licence notice. A user reported
+that the first download displayed a preview on the target laptop.
 
 The workflow only runs when requested. GitHub-hosted Windows jobs and
 artifact storage for a private repository count towards the repository

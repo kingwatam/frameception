@@ -1,8 +1,10 @@
 # Next actions
 
-1. Test the WGC/D3D11 pass-through prototype from the successful
+1. Build the revised window picker with GitHub Actions, then test scrolling,
+   search, refresh, untitled windows, minimised windows, and cancellation on
+   the target laptop. An earlier
    [GitHub build](https://github.com/kingwatam/frameception/actions/runs/53099992353)
-   on the target Windows laptop.
+   displayed a preview according to the user.
    Test actual capture, resize, interruption, no feedback, timestamps, and
    sustained presentation. Follow `windows/README.md` and fix any build or
    runtime failures before adding a backend.
@@ -24,6 +26,6 @@
    Do not adopt a model based solely on the reported timings in `RESEARCH.md`.
 
 Blockers: the current sandbox has no Windows desktop, compiler, GPU, CUDA, or
-graphics session. The Windows preview compiled in GitHub Actions but has not
-been tested on the target laptop. No Windows capture, interpolation, licence
-compatibility, or target-device performance has been verified.
+graphics session. The initial Windows preview compiled in GitHub Actions and
+was reported working on the target laptop. The revised picker, interpolation,
+licence compatibility, and target-device performance remain unverified.
