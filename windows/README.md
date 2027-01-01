@@ -1,11 +1,11 @@
 # Windows pass-through preview
 
 This is an experimental prototype. The user reported that an earlier build
-displayed a preview on the target laptop. The newer window picker still needs
-testing there. The program captures one window using Windows Graphics Capture
-(WGC) and copies its frames to a Direct3D 11 preview. There is no interpolation,
-audio processing, super-resolution, or fullscreen overlay. No supplied SVPflow
-or NeuralScreen DLL is used.
+displayed a pass-through preview on the target laptop. The newer window picker
+and 2x mode have not yet been built or tested there. The program captures one
+window using Windows Graphics Capture (WGC) and displays a Direct3D 11 preview.
+There is no audio processing, super-resolution, or fullscreen overlay. No
+supplied SVPflow or NeuralScreen DLL is used.
 
 ## Requirements
 
@@ -34,7 +34,7 @@ cmake --build build/preview --config Release
 .\build\preview\Release\frameception_preview.exe
 ```
 
-Choose a visible, unprotected window in the picker and click **Capture**.
+Choose a visible, unprotected window and preview mode, then click **Capture**.
 Use the search box or **Refresh** when needed. The scrollable list includes
 visible top-level windows without titles, labelled with the application name
 or process ID. Restore minimised windows before selecting them. Hidden windows
@@ -47,7 +47,29 @@ file or send them over the network. A separate console remains open for
 diagnostics. Windows normally draws a coloured capture indicator around the
 captured window; the prototype does not disable it.
 
-For an optional timing trace:
+## Experimental 2x mode
+
+The 24 fps and 30 fps modes estimate block motion on the GPU, then attempt to
+display a captured original followed by a warped intermediate. They retain two
+owned input textures and do not write generated pixels into those originals.
+An uncertain block repeats the previous image rather than extrapolating it.
+This is an early block-matching experiment, not NVIDIA FRUC, SVPflow, or a
+neural model. Its build, shader compilation, speed, and picture quality have
+not been verified on Windows.
+
+The selected input rate samples WGC compositor updates; it does not recover the
+player's decoded-frame timestamps. Unique source frames can be missed and
+repeated frames can be selected. Fast motion, occlusions, and scene cuts can
+produce artefacts. Interpolation needs a later capture and adds video delay;
+the source player's audio is untouched. The `Present` attempts do not guarantee
+an actual doubled display rate. In particular, 48 fps cannot be evenly
+presented on a fixed 60 Hz display. Use pass-through if the prototype fails.
+The prototype aims to present the intermediate halfway through the selected
+input interval and skips it if it is too late. Console counters report
+original and intermediate present attempts and late intermediate skips, not
+frames actually displayed.
+
+For an optional timing trace, select **Pass-through** in the picker:
 
 ```powershell
 .\build\preview\Release\frameception_preview.exe --trace > capture_trace.csv

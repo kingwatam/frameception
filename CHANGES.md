@@ -28,3 +28,6 @@
 - Expanded the trace analyser to report pacing, 99th-percentile timings,
   compositor-to-receipt time, and acquisition gaps. Tested with synthetic
   traces; real capture timing remains unmeasured.
+- Added an experimental D3D11 block-motion 2x path and a small synthetic CPU
+  reference. The Windows build, GPU shader, visual quality, pacing, and audio
+  delay have not yet been tested.

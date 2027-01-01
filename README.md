@@ -9,16 +9,20 @@ within the limits of an RTX 2070 Super laptop GPU.
 ## Current status
 
 As at 01/01/2027, the user reports that an initial pass-through preview works
-on the target Windows laptop. It has not been benchmarked and does not yet
-interpolate. The development sandbox is Debian Linux, with Python 3.13 and
-network access, but no exposed GPU, CUDA, Windows APIs, or display server. No
-compiler was found on PATH, and no Windows mount was found at `/mnt/c`.
+on the target Windows laptop. An experimental 2x motion-interpolation path
+has since been added but has not yet been built or tested on Windows. The
+development sandbox is Debian Linux, with Python 3.13 and network access, but
+no exposed GPU, CUDA, Windows APIs, or display server. No compiler was found
+on PATH, and no Windows mount was found at `/mnt/c`.
 
 The project currently contains:
 
 - A Windows selected-window WGC/D3D11 pass-through preview prototype. An
   earlier build was reported working on the target laptop. A newer window
   picker has been prepared and needs testing.
+- An experimental GPU block-motion interpolator intended to insert one
+  intermediate frame between sampled capture frames. It is unbuilt and
+  untested on the target laptop.
 - A portable reference buffer with bounded capacity, optional age expiry,
   generation resets, and drop counters. It holds payload references unchanged.
 - A static Portable Executable (PE) inspector for the supplied reference DLLs.
@@ -27,10 +31,10 @@ The project currently contains:
 - A read-only Windows environment report script, not yet tested on Windows.
 - Research, security, benchmark, and next-step notes linked below.
 
-There is **no interpolation backend, player integration, or measured GPU
-performance yet**. The initial capture report is not a benchmark. The Python
-buffer is a reference for testing policy, not a claim about native GPU resource
-ownership.
+There is **no verified real-time frame doubling, player integration, or
+measured GPU performance yet**. The initial capture report is not a benchmark.
+The Python buffer is a reference for testing policy, not a claim about native
+GPU resource ownership.
 
 ## Windows build on GitHub
 

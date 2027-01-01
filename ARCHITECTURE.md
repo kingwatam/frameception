@@ -13,6 +13,16 @@ cadence and scene analysis, interpolation, scheduling, and presentation.
 Input, output, and backend boundaries should stay separate without a plugin
 framework. Super-resolution is optional and outside the first experiment.
 
+An experimental 2x backend now uses D3D11 block matching and warping. It owns
+two sampled input textures, writes generated pixels only to the swap chain,
+and rate-limits compositor updates using a user-selected 24 or 30 fps.
+Sampling is not decoded-frame detection: source frames can be missed or
+repeated. The backend, its shader, timing, and visual quality have not yet
+been verified on Windows. It is a temporary experiment, not a replacement
+for the planned comparison with FRUC and other methods. It attempts midpoint
+pacing with a waitable timer and skips late intermediates; it does not measure
+display scan-out or guarantee even presentation.
+
 ## Capture and lifetime
 
 - Use a window-only picker for the first test. Capture a window, not our own

@@ -4,7 +4,18 @@
 
 namespace frameception {
 
-// Returns nullptr when the user cancels.
-HWND choose_window();
+enum class PreviewMode {
+    pass_through,
+    motion_24,
+    motion_30,
+};
 
-}
+struct WindowSelection {
+    HWND window = nullptr;
+    PreviewMode mode = PreviewMode::pass_through;
+};
+
+// Returns a selection with a null window when the user cancels.
+WindowSelection choose_window();
+
+}  // namespace frameception

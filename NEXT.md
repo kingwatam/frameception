@@ -1,14 +1,15 @@
 # Next actions
 
-1. Build the revised window picker with GitHub Actions, then test scrolling,
-   search, refresh, untitled windows, minimised windows, and cancellation on
-   the target laptop. An earlier
+1. Build the revised picker and 2x motion prototype with GitHub Actions, then
+   test scrolling, search, refresh, untitled windows, minimised windows, and
+   cancellation on the target laptop. An earlier
    [GitHub build](https://github.com/kingwatam/frameception/actions/runs/53099992353)
    displayed a preview according to the user.
-    Test actual capture, resize, interruption, no feedback, timestamps, and
-    sustained presentation. Follow `windows/README.md` and fix any build or
-    runtime failures before adding a backend. A trace analyser is prepared for
-    the pacing baseline but has only been tested with synthetic data.
+    Test pass-through and 2x capture, resize, interruption, no feedback, and
+    sustained presentation. Check original and intermediate attempt counters,
+    visual artefacts, and audio delay. Follow `windows/README.md` and fix build
+    or runtime failures. A trace analyser is prepared for the pass-through
+    pacing baseline but has only been tested with synthetic data.
    Obtain a Windows-side environment report and available display refresh
    modes when needed. The read-only `scripts/windows_environment.ps1` is
    prepared but untested. Do not bypass execution policy or request elevation.
@@ -28,5 +29,6 @@
 
 Blockers: the current sandbox has no Windows desktop, compiler, GPU, CUDA, or
 graphics session. The initial Windows preview compiled in GitHub Actions and
-was reported working on the target laptop. The revised picker, interpolation,
-licence compatibility, and target-device performance remain unverified.
+was reported working on the target laptop. The revised picker and 2x backend
+have not been built or tested on Windows; licence compatibility for other
+backends and target-device performance remain unverified.

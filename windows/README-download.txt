@@ -1,18 +1,27 @@
 Frameception Windows preview
 ===========================
 
-This is an experimental, unsigned window-capture preview. It does not
-interpolate frames. An earlier build displayed a preview on the target
-laptop; the new window picker still needs testing there.
+This is an experimental, unsigned window-capture preview. An earlier
+pass-through build displayed a preview on the target laptop. The new picker
+and 2x motion prototype have not yet been tested there.
 
 1. Extract all files from the downloaded ZIP into a folder.
 2. Disable HDR for this SDR-only experiment and play an unprotected video
    in a normal, non-minimised window.
-3. Double-click run-preview.cmd. In the picker, select a window and click
-   Capture. Search by title or application, or click Refresh to update the
-   list. Restore minimised windows before selecting them.
+3. Double-click run-preview.cmd. In the picker, select a window and a preview
+   mode, then click Capture. Search by title or application, or click Refresh
+   to update the list. Restore minimised windows before selecting them.
 4. Close the preview window to stop. The console remains open so you can
    read errors; press any key to close it.
+
+The 2x modes use a simple, experimental GPU block matcher. Choose the
+approximate source rate, 24 or 30 fps. The program samples compositor updates,
+not decoded video frames, so it can skip or repeat source frames. Block edges,
+ghosting, scene-cut artefacts, and added delay are possible. Original sampled
+textures are kept separate from generated frames. Screen refresh can prevent
+even pacing; late intermediates are skipped, and audio is not delayed or
+synchronised by this program. Console counters are present attempts, not
+confirmed display frames.
 
 The program needs Windows 10 version 1903 or later, an interactive desktop,
 and a Direct3D 11-capable graphics adapter. The GitHub build requests static
@@ -24,7 +33,8 @@ type powershell in its address bar, and press Enter. Run:
 
   .\frameception_preview.exe --trace > capture_trace.csv
 
-Select a window in the picker and close the preview normally when finished.
+Select pass-through in the picker and close the preview normally when finished.
+Tracing is not yet available for 2x mode.
 The CSV is saved in the extracted folder and contains timestamps, dimensions,
 and counters, not window titles. Review it before sharing. It does not measure
 the time at which the screen displays each frame.

@@ -6,6 +6,9 @@ The user reported that an initial capture preview worked on the target laptop.
 No capture benchmark, model inference, image-quality benchmark, or GPU
 performance experiment has been run. Portable unit tests check buffer policy
 and static PE parsing; their runtime is not a performance result.
+Synthetic greyscale tests also check the direction of a CPU reference block
+matcher and that it does not modify its inputs. They do not test the GPU
+shader, real video, scene cuts, or runtime performance.
 
 ## Capture trace
 

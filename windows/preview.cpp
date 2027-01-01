@@ -16,6 +16,7 @@
 #include <winrt/Windows.Graphics.DirectX.h>
 #include <winrt/Windows.Graphics.DirectX.Direct3D11.h>
 
+#include "motion_doubler.h"
 #include "window_picker.h"
 
 #include <algorithm>
@@ -76,7 +77,7 @@ void validate_size(graphics::SizeInt32 const& size) {
 
 class PreviewWindow {
 public:
-    explicit PreviewWindow(graphics::SizeInt32 const& size) {
+    PreviewWindow(graphics::SizeInt32 const& size, bool motion) {
         WNDCLASSW klass{};
         klass.lpfnWndProc = window_proc;
         klass.hInstance = GetModuleHandleW(nullptr);
@@ -86,7 +87,9 @@ public:
         constexpr DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
         RECT rect{0, 0, size.Width, size.Height};
         if (!AdjustWindowRectEx(&rect, style, FALSE, 0)) fail_win32("AdjustWindowRectEx");
-        hwnd_ = CreateWindowExW(0, kWindowClass, L"Frameception pass-through preview",
+        wchar_t const* title = motion ? L"Frameception 2x motion prototype"
+                                      : L"Frameception pass-through preview";
+        hwnd_ = CreateWindowExW(0, kWindowClass, title,
                                 style, CW_USEDEFAULT, CW_USEDEFAULT,
                                 rect.right - rect.left, rect.bottom - rect.top,
                                 nullptr, nullptr, klass.hInstance, nullptr);
@@ -197,6 +200,10 @@ struct Counters {
     std::uint64_t hidden_dropped = 0;
     std::uint64_t present_ok = 0;
     std::uint64_t present_occluded = 0;
+    std::uint64_t original_attempts = 0;
+    std::uint64_t intermediate_attempts = 0;
+    std::uint64_t intermediate_late = 0;
+    std::uint64_t rate_skipped = 0;
     std::int64_t last_capture_100ns = 0;
     std::int64_t last_receipt_qpc = 0;
 };
@@ -208,11 +215,15 @@ void report(Counters const& count) {
                << L" minimised_dropped=" << count.hidden_dropped
                << L" present_ok=" << count.present_ok
                << L" present_occluded=" << count.present_occluded
+               << L" original_attempts=" << count.original_attempts
+               << L" intermediate_attempts=" << count.intermediate_attempts
+               << L" intermediate_late=" << count.intermediate_late
+               << L" rate_skipped=" << count.rate_skipped
                << L" last_capture_100ns=" << count.last_capture_100ns
                << L" last_receipt_qpc=" << count.last_receipt_qpc << L'\n';
 }
 
-void run_preview(HWND target, bool trace) {
+void run_preview(HWND target, bool trace, frameception::PreviewMode mode) {
     if (!capture::GraphicsCaptureSession::IsSupported()) {
         throw std::runtime_error("Windows Graphics Capture is not supported.");
     }
@@ -220,9 +231,19 @@ void run_preview(HWND target, bool trace) {
     auto size = item.Size();
     validate_size(size);
     auto devices = make_devices();
-    PreviewWindow preview(size);
+    bool motion = mode != frameception::PreviewMode::pass_through;
+    int fps = mode == frameception::PreviewMode::motion_24 ? 24 : 30;
+    PreviewWindow preview(size, motion);
     if (preview.get() == target) throw std::runtime_error("Cannot capture the preview window.");
     auto swap = make_swap_chain(devices, preview.get(), size);
+    std::unique_ptr<frameception::MotionDoubler> doubler;
+    if (motion) {
+        std::wcerr << L"Initialising the experimental 2x motion prototype.\n";
+        doubler = std::make_unique<frameception::MotionDoubler>(
+            devices.d3d.get(), devices.context.get(), swap.get(), size.Width, size.Height, fps);
+        std::wcerr << L"Assumed input rate: " << fps
+                   << L" fps. This is not decoded-frame detection or audio synchronisation.\n";
+    }
     auto wake = std::make_shared<Wake>();
     auto pool = capture::Direct3D11CaptureFramePool::CreateFreeThreaded(
         devices.capture_device, directx::DirectXPixelFormat::B8G8R8A8UIntNormalized,
@@ -247,12 +268,13 @@ void run_preview(HWND target, bool trace) {
     }
     Counters count;
     auto last_report = std::chrono::steady_clock::now();
+    auto last_motion_pair = last_report;
     bool running = true;
     bool target_minimised = false;
     while (running) {
         HANDLE event = wake->event;
         DWORD result = MsgWaitForMultipleObjectsEx(
-            1, &event, 1000, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+            1, &event, motion ? 50 : 1000, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
         if (result == WAIT_FAILED) fail_win32("MsgWaitForMultipleObjectsEx");
         MSG message{};
         while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
@@ -264,6 +286,15 @@ void run_preview(HWND target, bool trace) {
             DispatchMessageW(&message);
         }
         if (!running || wake->target_closed.load() || !IsWindow(target)) break;
+        auto loop_time = std::chrono::steady_clock::now();
+        if (doubler && loop_time - last_motion_pair >= std::chrono::milliseconds(50) &&
+            !IsIconic(target) && !IsIconic(preview.get())) {
+            auto attempts = doubler->flush();
+            count.original_attempts += attempts.originals;
+            count.present_occluded += attempts.occluded;
+            count.present_ok += attempts.originals - attempts.occluded;
+            last_motion_pair = loop_time;
+        }
 
         bool now_minimised = IsIconic(target) != FALSE;
         if (now_minimised != target_minimised) {
@@ -292,6 +323,7 @@ void run_preview(HWND target, bool trace) {
             if (target_minimised) {
                 frame.Close();
                 ++count.hidden_dropped;
+                if (doubler) doubler->reset();
             } else if (content.Width <= 0 || content.Height <= 0) {
                 frame.Close();
                 ++count.resize_dropped;
@@ -299,6 +331,7 @@ void run_preview(HWND target, bool trace) {
                 validate_size(content);
                 frame.Close();
                 ++count.resize_dropped;
+                doubler.reset();
                 winrt::check_hresult(swap->ResizeBuffers(
                     2, static_cast<UINT>(content.Width), static_cast<UINT>(content.Height),
                     DXGI_FORMAT_B8G8R8A8_UNORM, 0));
@@ -307,10 +340,16 @@ void run_preview(HWND target, bool trace) {
                               kPoolSize, content);
                 size = content;
                 preview.resize(size);
+                if (motion) {
+                    doubler = std::make_unique<frameception::MotionDoubler>(
+                        devices.d3d.get(), devices.context.get(), swap.get(),
+                        size.Width, size.Height, fps);
+                }
                 std::wcerr << L"Capture resized to " << size.Width << L"x" << size.Height << L'\n';
             } else if (IsIconic(preview.get())) {
                 frame.Close();
                 ++count.hidden_dropped;
+                if (doubler) doubler->reset();
             } else {
                 auto access = frame.Surface().as<Direct3DInterfaceAccess>();
                 winrt::com_ptr<ID3D11Texture2D> source;
@@ -323,27 +362,54 @@ void run_preview(HWND target, bool trace) {
                     source_desc.Format != DXGI_FORMAT_B8G8R8A8_UNORM) {
                     throw std::runtime_error("Unexpected capture surface size or format.");
                 }
-                {
-                    winrt::com_ptr<ID3D11Texture2D> back_buffer;
-                    winrt::check_hresult(swap->GetBuffer(
-                        0, winrt::guid_of<ID3D11Texture2D>(), back_buffer.put_void()));
-                    devices.context->CopyResource(back_buffer.get(), source.get());
+                if (doubler && (source_desc.MipLevels != 1 || source_desc.ArraySize != 1 ||
+                                source_desc.SampleDesc.Count != 1 ||
+                                source_desc.SampleDesc.Quality != 0)) {
+                    throw std::runtime_error("Unsupported capture texture layout for 2x mode.");
                 }
-                source = nullptr;
-                access = nullptr;
-                frame.Close();
-                auto before = qpc();
-                HRESULT status = swap->Present(1, 0);
-                auto after = qpc();
-                winrt::check_hresult(status);
-                if (status == DXGI_STATUS_OCCLUDED) ++count.present_occluded;
-                else ++count.present_ok;
-                if (trace) {
-                    std::cout << count.acquired << ',' << count.last_capture_100ns << ','
-                              << count.last_receipt_qpc << ',' << before << ',' << after << ','
-                              << frequency.QuadPart << ',' << size.Width << ',' << size.Height
-                              << ',' << superseded << ',' << static_cast<std::int32_t>(status)
-                              << '\n';
+                if (doubler) {
+                    auto input = doubler->ingest(source.get(), count.last_capture_100ns);
+                    source = nullptr;
+                    access = nullptr;
+                    frame.Close();
+                    if (input == frameception::MotionInput::skipped) {
+                        ++count.rate_skipped;
+                    } else {
+                        auto attempts = doubler->present(input);
+                        count.original_attempts += attempts.originals;
+                        count.intermediate_attempts += attempts.intermediates;
+                        count.intermediate_late += attempts.late;
+                        count.present_occluded += attempts.occluded;
+                        count.present_ok += attempts.originals + attempts.intermediates
+                                            - attempts.occluded;
+                        if (input == frameception::MotionInput::pair_ready) {
+                            last_motion_pair = std::chrono::steady_clock::now();
+                        }
+                    }
+                } else {
+                    {
+                        winrt::com_ptr<ID3D11Texture2D> back_buffer;
+                        winrt::check_hresult(swap->GetBuffer(
+                            0, winrt::guid_of<ID3D11Texture2D>(), back_buffer.put_void()));
+                        devices.context->CopyResource(back_buffer.get(), source.get());
+                    }
+                    source = nullptr;
+                    access = nullptr;
+                    frame.Close();
+                    auto before = qpc();
+                    HRESULT status = swap->Present(1, 0);
+                    auto after = qpc();
+                    winrt::check_hresult(status);
+                    ++count.original_attempts;
+                    if (status == DXGI_STATUS_OCCLUDED) ++count.present_occluded;
+                    else ++count.present_ok;
+                    if (trace) {
+                        std::cout << count.acquired << ',' << count.last_capture_100ns << ','
+                                  << count.last_receipt_qpc << ',' << before << ',' << after << ','
+                                  << frequency.QuadPart << ',' << size.Width << ',' << size.Height
+                                  << ',' << superseded << ',' << static_cast<std::int32_t>(status)
+                                  << '\n';
+                    }
                 }
             }
         }
@@ -372,9 +438,14 @@ int wmain(int argc, wchar_t** argv) {
     try {
         winrt::init_apartment(winrt::apartment_type::multi_threaded);
         SetProcessDPIAware();
-        HWND target = frameception::choose_window();
-        if (!target) return 0;
-        run_preview(target, trace);
+        auto selection = frameception::choose_window();
+        if (!selection.window) return 0;
+        if (trace && selection.mode != frameception::PreviewMode::pass_through) {
+            MessageBoxW(nullptr, L"Timing traces are currently available only in pass-through mode.",
+                        L"Frameception", MB_OK | MB_ICONINFORMATION);
+            return 2;
+        }
+        run_preview(selection.window, trace, selection.mode);
         return 0;
     } catch (winrt::hresult_error const& error) {
         std::wcerr << L"Windows error 0x" << std::hex

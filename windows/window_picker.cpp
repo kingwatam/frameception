@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cwctype>
+#include <initializer_list>
 #include <stdexcept>
 #include <string>
 #include <system_error>
@@ -16,6 +17,7 @@ constexpr wchar_t kPickerClass[] = L"FrameceptionWindowPicker";
 constexpr int kSearchId = 100;
 constexpr int kListId = 101;
 constexpr int kRefreshId = 102;
+constexpr int kModeId = 103;
 constexpr int kCaptureId = IDOK;
 constexpr int kCancelId = IDCANCEL;
 
@@ -108,12 +110,14 @@ struct PickerState {
     HWND window = nullptr;
     HWND search_label = nullptr;
     HWND search = nullptr;
+    HWND mode_label = nullptr;
+    HWND mode = nullptr;
     HWND list = nullptr;
     HWND status = nullptr;
     HWND refresh = nullptr;
     HWND capture = nullptr;
     HWND cancel = nullptr;
-    HWND selected = nullptr;
+    WindowSelection selected;
     std::vector<WindowChoice> choices;
     bool finished = false;
     bool failed = false;
@@ -141,11 +145,13 @@ void layout(PickerState const& state, int width, int height) {
     int const button_width = 105;
     int const button_y = (std::max)(0, height - 46);
     int const status_y = (std::max)(0, button_y - 28);
-    int const list_top = 79;
+    int const list_top = 139;
     int const list_height = (std::max)(0, status_y - list_top - 8);
 
     MoveWindow(state.search_label, margin, 12, content_width, 20, TRUE);
     MoveWindow(state.search, margin, 35, content_width, 27, TRUE);
+    MoveWindow(state.mode_label, margin, 73, content_width, 20, TRUE);
+    MoveWindow(state.mode, margin, 96, content_width, 220, TRUE);
     MoveWindow(state.list, margin, list_top, content_width, list_height, TRUE);
     MoveWindow(state.status, margin, status_y, content_width, 22, TRUE);
     MoveWindow(state.refresh, margin, button_y, button_width, 30, TRUE);
@@ -214,7 +220,12 @@ void accept_selection(PickerState& state) {
                     L"Frameception", MB_OK | MB_ICONINFORMATION);
         return;
     }
-    state.selected = choice.handle;
+    LRESULT mode = SendMessageW(state.mode, CB_GETCURSEL, 0, 0);
+    if (mode == CB_ERR || mode > 2) throw std::runtime_error("Invalid preview mode.");
+    state.selected.window = choice.handle;
+    state.selected.mode = mode == 1 ? PreviewMode::motion_24
+                        : mode == 2 ? PreviewMode::motion_30
+                                    : PreviewMode::pass_through;
     DestroyWindow(state.window);
 }
 
@@ -237,6 +248,20 @@ LRESULT CALLBACK picker_proc(HWND hwnd, UINT message, WPARAM wp, LPARAM lp) {
                                          WS_TABSTOP | ES_AUTOHSCROLL, WS_EX_CLIENTEDGE,
                                          kSearchId);
             SendMessageW(state->search, EM_SETLIMITTEXT, 256, 0);
+            state->mode_label = make_control(hwnd, L"STATIC", L"Preview mode:", 0, 0, 0);
+            state->mode = make_control(hwnd, L"COMBOBOX", L"",
+                                       WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST,
+                                       0, kModeId);
+            for (auto text : {L"Pass-through (no interpolation)",
+                              L"2x block-motion prototype (24 fps input)",
+                              L"2x block-motion prototype (30 fps input)"}) {
+                LRESULT added = SendMessageW(state->mode, CB_ADDSTRING, 0,
+                                             reinterpret_cast<LPARAM>(text));
+                if (added == CB_ERR || added == CB_ERRSPACE) {
+                    throw std::runtime_error("Could not add a preview mode.");
+                }
+            }
+            SendMessageW(state->mode, CB_SETCURSEL, 0, 0);
             state->list = make_control(hwnd, L"LISTBOX", L"",
                                        WS_TABSTOP | WS_VSCROLL | LBS_NOTIFY |
                                        LBS_NOINTEGRALHEIGHT, WS_EX_CLIENTEDGE, kListId);
@@ -259,7 +284,7 @@ LRESULT CALLBACK picker_proc(HWND hwnd, UINT message, WPARAM wp, LPARAM lp) {
         case WM_GETMINMAXINFO: {
             auto* info = reinterpret_cast<MINMAXINFO*>(lp);
             info->ptMinTrackSize.x = 560;
-            info->ptMinTrackSize.y = 360;
+            info->ptMinTrackSize.y = 420;
             return 0;
         }
         case WM_COMMAND:
@@ -296,7 +321,7 @@ LRESULT CALLBACK picker_proc(HWND hwnd, UINT message, WPARAM wp, LPARAM lp) {
 
 }  // namespace
 
-HWND choose_window() {
+WindowSelection choose_window() {
     WNDCLASSW klass{};
     klass.lpfnWndProc = picker_proc;
     klass.hInstance = GetModuleHandleW(nullptr);
@@ -308,7 +333,7 @@ HWND choose_window() {
     PickerState state;
     HWND picker = CreateWindowExW(
         WS_EX_CONTROLPARENT, kPickerClass, L"Frameception - choose a window",
-        WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 780, 560,
+        WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 780, 620,
         nullptr, nullptr, klass.hInstance, &state);
     if (!picker) throw std::runtime_error("Could not create the window picker.");
     ShowWindow(picker, SW_SHOWNORMAL);
