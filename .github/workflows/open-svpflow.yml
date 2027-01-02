@@ -1,0 +1,67 @@
+name: Build open-svpflow plugins
+
+# Build the three open-svpflow DLLs from a pinned source revision.
+# To use: copy this file to .github/workflows/open-svpflow.yml in this
+# repository and commit it, then run it manually from the Actions tab.
+# The plugins are built from Z1xus/open-svpflow source (Apache-2.0); no
+# third-party binaries are downloaded by this workflow.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - name: Check out open-svpflow (pinned)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Z1xus/open-svpflow
+          ref: badc0de43f58be9468edc98631fef612edfbab27
+          path: open-svpflow
+          persist-credentials: false
+
+      - name: Install pinned Rust nightly
+        shell: pwsh
+        run: |
+          rustup toolchain install nightly-2026-12-16 --profile minimal
+          rustup default nightly-2026-12-16
+
+      - name: Build plugins and C API
+        working-directory: open-svpflow
+        shell: pwsh
+        run: |
+          $env:RUSTFLAGS = "-C target-cpu=x86-64-v3"
+          cargo build --release -p svpflow1 -p svpflow2 -p svpflow-capi
+
+      - name: Prepare and hash the download
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist/open-svpflow -Force | Out-Null
+          $dlls = @(
+            "open-svpflow/target/release/open_svpflow.dll",
+            "open-svpflow/target/release/svpflow1_vs.dll",
+            "open-svpflow/target/release/svpflow2_vs.dll"
+          )
+          foreach ($dll in $dlls) {
+            if (!(Test-Path $dll)) { throw "Missing expected build output: $dll" }
+            Copy-Item $dll dist/open-svpflow/
+          }
+          $lines = foreach ($dll in $dlls) {
+            $hash = (Get-FileHash $dll -Algorithm SHA256).Hash.ToLower()
+            "$hash  $(Split-Path $dll -Leaf)"
+          }
+          $lines | Set-Content -Encoding ascii dist/open-svpflow/SHA256SUMS.txt
+          Get-Content dist/open-svpflow/SHA256SUMS.txt
+
+      - name: Upload plugins
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: open-svpflow-plugins
+          path: dist/open-svpflow/
+          if-no-files-found: error
+          retention-days: 14
