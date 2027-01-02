@@ -68,6 +68,19 @@ calls DLSS, using patched NVIDIA binaries from unpinned file hosts.
   be identified explicitly. A cross-adapter copy can erase any GPU gain, and
   a silent fallback to the Windows-default adapter hides that case.
 
+## MVP host shape
+
+The capture/processing/presentation loop is the part worth borrowing from
+NeuralScreen, reduced to one process: a capture thread feeding a bounded,
+timestamped queue; a backend pull thread (the open-svpflow C API blocks
+by design, so it must never run on the capture or UI thread); and a
+presenter that owns the swap chain and drops late work. Presentation starts
+as the existing separate preview window and becomes a target-aligned
+overlay only after a backend is proven, because the overlay inherits every
+resize, minimise, and feedback problem at once. The host stays C++ for now
+(see `RESEARCH.md` round 2); a Rust shim is revisited only for a direct
+`svpflow-core` route.
+
 Microsoft's [capture documentation](https://learn.microsoft.com/en-us/windows/apps/develop/media-authoring-processing/screen-capture)
 and [window interop API](https://learn.microsoft.com/en-us/windows/win32/api/windows.graphics.capture.interop/nf-windows-graphics-capture-interop-igraphicscaptureiteminterop-createforwindow)
 are the primary interface references. Its MIT-licensed

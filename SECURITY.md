@@ -108,3 +108,10 @@ verification for a later independent check.
   anti-cheat account bans. It also has no path to captured video (see
   `RESEARCH.md`). Do not download its binaries or add its installer to any
   build, including "just to test".
+- Building our own NGX/Streamline host does not change this: it still needs
+  a DLSS-NR runtime that creates its feature on Turing, and the only known
+  ones are a leaked universal build used with an in-memory architecture
+  hook or DLSS Unlocked's patched DLL. Neither may be downloaded,
+  redistributed, or shipped by this project. A legitimate NGX probe may
+  use only a runtime obtained through NVIDIA's official SDK channels, on
+  the user's own machine, with no architecture spoofing.

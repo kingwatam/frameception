@@ -309,3 +309,47 @@ cloned, built, or executed for this audit.
   Streamline/NGX host with estimated motion) still fails on RTX 20 per
   NeuralScreen's table and NVIDIA's support matrix, so it is not the next
   step either. FRUC remains the documented Turing-capable NVIDIA path.
+
+### Round 2 clarifications: C-API usability, host language, DLSS-NR on Turing
+
+- **open-svpflow C API: usable without rewriting the algorithm.** The
+  author's `interpolini` proves the pattern end-to-end (offline files):
+  `libloading` loads `open_svpflow.dll`, calls `osvp_create(plugin_dir)`
+  with the same folder holding `svpflow1_vs.dll` + `svpflow2_vs.dll`,
+  feeds frames through an indexed `read` callback, sets `gpu:1` and
+  `gpuid:[...]` from `osvp_gpu_info`, and pulls with `osvp_get_frame_step`.
+  At EOF/underrun it repeats the last frame instead of erroring, which is
+  exactly the live-capture policy we need. What we must write ourselves is
+  only the host glue: FFI declarations plus a thread-safe ring-buffer
+  reader (interpolini's GPL-3.0 wrapper is ~900 lines; ours can be a
+  smaller C++ subset reimplemented independently). interpolini itself is
+  file-only (ffmpeg decode, no capture), so streaming remains to be proven
+  by our probe. A CI template to build the three DLLs from the pinned
+  revision is at `windows/open-svpflow.workflow.yml`.
+- **Host language: stay C++ for the MVP.** The existing C++/WinRT/D3D11
+  host already builds in about a minute on GitHub Actions and runs on the
+  laptop; FFI to the C API from C++ is trivial. A Rust host would mean
+  rewriting capture/presentation on `windows-rs` for no proven gain.
+  Revisit Rust only if the direct-core route (linking `svpflow-core`
+  instead of the C API) becomes necessary, since that route is Rust-native.
+  "NeuralScreen as MVP" therefore means its loop shape — capture, bounded
+  backend queue, separate presenter — not its languages or process split.
+- **DLSS-NR on a 2070 Super: the honest blocker.** DLSS Unlocked does not
+  hand us a model to run; it intercepts games that already call DLSS and
+  swaps in patched runtimes. To run NR on captured video we would have to
+  be our own NGX host (as NeuralScreen's worker is) **and** have an
+  `nvngx_dlssnr.dll` that creates the feature on Turing. The signed
+  310.9.16 runtime refuses below Blackwell. The only demonstrated way past
+  that is a leaked universal 310.8 build plus an in-memory nvapi
+  architecture hook (NeuralScreen; confirmed on RTX 40, unverified on
+  RTX 20, and flagged by its author as likely licence-conflicting), or
+  DLSS Unlocked's patched DLL from an unpinned Dropbox link. Neither may
+  be shipped by this project, and we will not download either. The
+  legitimate probe is narrower: build a minimal NGX host against the
+  official SDK and test feature creation on the 2070 Super with a
+  legitimately obtained runtime. Expected result is refusal, which would
+  close DLSS-NR on this card cleanly; DLSS-G on Turing has the same gate,
+  leaving FRUC as the supported NVIDIA frame-generation path. DLSS 4.5
+  (transformer super-resolution / dynamic multi-frame) should not be
+  conflated with DLSS-NR: SR is officially supported on RTX 20, frame
+  generation is not.

@@ -5,7 +5,9 @@
    selection only as an explicit opt-in.
 2. Build open-svpflow from a pinned source revision in GitHub Actions
    (nightly-2026-12-16 toolchain, edition 2024): `svpflow1`, `svpflow2`,
-   `svpflow-capi`. Record commit and DLL hashes. Do not use release binaries
+   `svpflow-capi`. A ready template is at `windows/open-svpflow.workflow.yml`:
+   copy it to `.github/workflows/open-svpflow.yml`, commit, and run it
+   manually. Record commit and DLL hashes. Do not use release binaries
    or the supplied SVP DLLs. See `SECURITY.md`.
 3. Run one bounded feasibility probe on the laptop before any overhaul:
    synthetic moving content pushed at a fixed 30 or 60 fps into a

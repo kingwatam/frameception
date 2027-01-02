@@ -62,3 +62,9 @@
   source-built, hash-pinned plugin DLLs (Apache-2.0), not an architecture
   overhaul. Details in `RESEARCH.md`, `ARCHITECTURE.md`, `SECURITY.md`, and
   `NEXT.md`.
+- Round 2 clarifications: the C API is usable without rewriting the
+  algorithm (interpolini proves the loading/callback pattern; GPL, so
+  reimplement the glue independently); the host stays C++ for the MVP;
+  DLSS-NR on Turing is blocked legitimately (signed runtime refuses below
+  Blackwell; leaked/patched runtimes excluded). Added a GitHub Actions
+  template to build the pinned open-svpflow DLLs.
