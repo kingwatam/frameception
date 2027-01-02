@@ -17,6 +17,17 @@ timestamps were later than their recorded receipt QPC; the cause is unknown.
 Do not interpret timestamp subtraction as measured latency until this
 discrepancy is understood.
 
+## Planned backend feasibility probe (not a benchmark harness)
+
+Before comparing backends, run one bounded probe of the open-svpflow C API
+on the laptop (see `NEXT.md`): fixed-rate synthetic motion at 30 fps in,
+2x pull out. Record first-output latency, callback indices/repeats,
+lookahead requests, queue depth, BGRA-to-YUV conversion time, memory growth,
+and distinct outputs per second (generated vs duplicated), plus behaviour
+across an interruption/restart. Provisional pass: about 60 distinct outputs
+per second, bounded memory and latency, no deadlock, and visibly smoother
+motion than the source. Present attempts alone never count as success.
+
 ## Capture trace
 
 For a short optional trace, use the `--trace` instructions in

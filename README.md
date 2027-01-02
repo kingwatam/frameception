@@ -8,14 +8,18 @@ within the limits of an RTX 2070 Super laptop GPU.
 
 ## Current status
 
-As at 01/01/2027, the user reports that an initial pass-through preview works
+As at 02/01/2027, the user reports that an initial pass-through preview works
 on the target Windows laptop. An experimental 2x motion-interpolation path
 has since compiled on a GitHub-hosted Windows runner. An initial laptop log
 shows intermediate present attempts on integrated graphics; displayed frame
-rate and visual quality remain unverified. The development
-sandbox is Debian Linux, with Python 3.13 and network access, but no exposed
-GPU, CUDA, Windows APIs, or display server. No compiler was found on PATH,
-and no Windows mount was found at `/mnt/c`.
+rate and visual quality remain unverified. The direction has been revised
+after re-auditing NeuralScreen, open-svpflow, and DLSS Unlocked: keep the
+single-process D3D11 design, treat NeuralScreen as concepts only, exclude
+DLSS Unlocked, and make the next step a bounded open-svpflow C-API
+feasibility probe (see `RESEARCH.md`, `ARCHITECTURE.md`, and `NEXT.md`).
+The development sandbox is Debian Linux, with Python 3.13 and network
+access, but no exposed GPU, CUDA, Windows APIs, or display server. No
+compiler was found on PATH, and no Windows mount was found at `/mnt/c`.
 
 The project currently contains:
 

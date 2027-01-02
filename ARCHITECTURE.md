@@ -2,26 +2,42 @@
 
 ## Direction, not a commitment
 
-Start with Windows Graphics Capture (WGC) of a user-selected, unprotected
-window and a Direct3D 11 (D3D11) preview. Keep the original source texture
-separate from any processed result. Once pass-through works, compare a
-documented NVIDIA frame-rate conversion (FRUC) backend and an independent
-SVP-like backend. These are experiments, not model selections.
+Keep the working single-process Windows Graphics Capture (WGC) + Direct3D 11
+(D3D11) path. Keep the original source texture separate from any processed
+result. NeuralScreen is a reference for concepts only (see `RESEARCH.md`):
+its code is PolyForm Strict and must not be copied or adapted, and its
+two-process Python-plus-native-worker, D3D11-to-D3D12 design is not adopted.
+There is no current requirement for process isolation or D3D12.
 
 The intended stages are capture, timestamped bounded buffering, optional
 cadence and scene analysis, interpolation, scheduling, and presentation.
-Input, output, and backend boundaries should stay separate without a plugin
-framework. Super-resolution is optional and outside the first experiment.
+Keep those boundaries concrete in the existing loop; add a backend interface
+only when a second real backend forces one, so CPU-YUV and GPU-texture
+backends are not forced into a single invented abstraction. Super-resolution
+is optional and outside the first backend experiment.
 
-An experimental 2x backend now uses D3D11 block matching and warping. It owns
-two sampled input textures, writes generated pixels only to the swap chain,
-and rate-limits compositor updates using a user-selected 24 or 30 fps.
+The next backend experiment is open-svpflow (Apache-2.0) through its C API,
+using plugin DLLs built from a pinned source revision, not the supplied
+SVP DLLs and not a user-downloaded folder of unreviewed binaries. The user
+has confirmed open-svpflow's quality is acceptable via 64-bit PotPlayer +
+AviSynth+; that does not prove the C API sustains bounded live capture.
+Its indexed, fixed-rate, CPU-planar-YUV pull model needs a small feasibility
+probe first: a constant-frame-rate ring buffer feeding `osvp_get_frame_step`
+from a dedicated pull thread, with underrun duplicating the last frame.
+If that cannot sustain bounded latency, reassess (chunked clips, direct Rust
+core use, or the author's interpolini pattern) before adding workarounds.
+
+The existing D3D11 block-matching 2x path remains a temporary experiment.
+It owns two sampled input textures, writes generated pixels only to the swap
+chain, and rate-limits compositor updates using a user-selected 24 or 30 fps.
 Sampling is not decoded-frame detection: source frames can be missed or
-repeated. The backend, its shader, timing, and visual quality have not yet
-been verified on Windows. It is a temporary experiment, not a replacement
-for the planned comparison with FRUC and other methods. It attempts midpoint
-pacing with a waitable timer and skips late intermediates; it does not measure
-display scan-out or guarantee even presentation.
+repeated. Its visual quality and NVIDIA-adapter behaviour are unverified, and
+the user could not see a clear improvement over pass-through. Do not invest
+further in it until the open-svpflow probe gives a comparison point.
+
+DLSS Unlocked is not a backend route for this project (see `RESEARCH.md` and
+`SECURITY.md`): it only operates inside a cooperative DX12 game that already
+calls DLSS, using patched NVIDIA binaries from unpinned file hosts.
 
 ## Capture and lifetime
 
@@ -40,6 +56,17 @@ display scan-out or guarantee even presentation.
 - Recreate size-dependent resources on resize or device loss. Minimise,
   closure, exclusive fullscreen, protected content, hybrid graphics, and
   occlusion each need testing. Do not attempt to defeat protected capture.
+- Borrow these NeuralScreen concepts independently, without its code: a
+  bounded presenter queue that drops late or superseded work instead of
+  blocking capture; still-frame holding and scene-cut history resets;
+  in-place resize and re-targeting; and a small synthetic-frame capability
+  probe whose create result gates a backend, with explicit unsupported
+  failures rather than silent pass-through. The current loop is
+  single-threaded and blocks in the 2x midpoint wait, so a presenter thread
+  is the first structural change worth making once a backend is feasible.
+- On this hybrid laptop, capture, processing, and presentation adapters must
+  be identified explicitly. A cross-adapter copy can erase any GPU gain, and
+  a silent fallback to the Windows-default adapter hides that case.
 
 Microsoft's [capture documentation](https://learn.microsoft.com/en-us/windows/apps/develop/media-authoring-processing/screen-capture)
 and [window interop API](https://learn.microsoft.com/en-us/windows/win32/api/windows.graphics.capture.interop/nf-windows-graphics-capture-interop-igraphicscaptureiteminterop-createforwindow)

@@ -84,3 +84,27 @@ verification for a later independent check.
   checkpoint or model format does not make a runtime or dependency trustworthy.
   The inspected Open-Frame-gen `NanoEngine` uses `torch.load` without an
   explicit `weights_only` argument; do not load untrusted checkpoints.
+
+## Revised-direction dependencies (02/01/2027)
+
+- **open-svpflow (Apache-2.0):** build the three DLLs (`open_svpflow`,
+  `svpflow1_vs`, `svpflow2_vs`) from a pinned commit in our own CI and
+  hash-pin the artifacts. Its C-API host loads plugin DLLs from a
+  caller-supplied `plugin_dir` with no signature check and never unloads
+  them, so load only from our own install directory. The toolchain is
+  pinned to `nightly-2026-12-16` with edition 2024 / Rust 1.89; treat that
+  as a supply-chain input to record, not a casual download. Its companion
+  `interpolini` and `smoothie-rs` are GPL-3.0: use them as references for
+  the integration pattern only, do not copy their code into this project
+  unless its licence direction changes deliberately.
+- **NeuralScreen (PolyForm Strict):** no code, shaders, protocol, or bundled
+  NVIDIA DLLs may be copied, modified, or built upon without the author's
+  permission. Ideas and public-API behaviour only. Its bundled NGX runtimes
+  include a build its own notices call leaked/non-public; do not use them.
+- **DLSS Unlocked: do not use.** It installs proxy DLLs into a game's
+  folder and fetches patched NVIDIA binaries from personal Dropbox/Catbox
+  links without hash or signature verification. The wrapper's MIT licence
+  does not cover those proprietary binaries, and the project warns of
+  anti-cheat account bans. It also has no path to captured video (see
+  `RESEARCH.md`). Do not download its binaries or add its installer to any
+  build, including "just to test".

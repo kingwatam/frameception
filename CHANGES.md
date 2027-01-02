@@ -46,3 +46,19 @@
   chosen adapter fails, with a console line for each setup stage.
 - Suppressed capture-to-receipt percentiles when any timestamp differences are
   negative, as observed in the user's console log.
+
+## 02/01/2027
+
+- Re-audited NeuralScreen, open-svpflow, and DLSS Unlocked at current heads,
+  including licences and supply chains. Corrected the earlier note that the
+  adapter selector "prefers NVIDIA": it now defaults to the Windows default
+  with automatic fallback.
+- Direction revised: keep the single-process D3D11 design; NeuralScreen is a
+  concepts-only reference (PolyForm Strict, no code reuse); DLSS Unlocked is
+  excluded (game-only proxy-DLL pack, patched NVIDIA binaries from unpinned
+  file hosts); the experimental block-matching 2x path is frozen pending a
+  comparison point.
+- Next step is a bounded open-svpflow C-API feasibility probe using
+  source-built, hash-pinned plugin DLLs (Apache-2.0), not an architecture
+  overhaul. Details in `RESEARCH.md`, `ARCHITECTURE.md`, `SECURITY.md`, and
+  `NEXT.md`.

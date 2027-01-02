@@ -212,3 +212,100 @@ D3D11/D3D12 bridge before they are needed.
 EMA-VFI, AMT, GIMM-VFI, VFIMamba, NVIDIA decoder-vector access, and
 multi-frame or hybrid methods remain to be audited. No candidate has been
 selected as the final engine.
+
+## Revised-direction reassessment (02/01/2027)
+
+Re-checked at current `main` heads with licence texts, plus an independent
+consult review. Findings below are from fetched source/docs; nothing was
+cloned, built, or executed for this audit.
+
+### open-svpflow: usable, but the C API is a plugin host, not a standalone library
+
+- Apache-2.0 confirmed (root `LICENSE`, every crate). The Rust crates
+  `svpflow1` (Super/Analyse) and `svpflow2` (SmoothFps, GPU/NVOF paths) are
+  the author's own reimplementation; `svpflow-core` is shared support code.
+- The C API in `crates/svpflow-capi` does **not** link those crates directly.
+  Its host (`src/host.rs`) loads `svpflow1_vs` and `svpflow2_vs` DLLs with
+  `libloading` from `osvp_create(plugin_dir)` (or the search path), registers
+  them through an internal VapourSynth-3-style host, and never unloads them.
+  A usable C-API deployment is therefore three DLLs together:
+  `open_svpflow.dll` plus the two plugin DLLs, built from this source.
+- Build requirements are material: edition 2024, `rust-version = 1.89`, and
+  `rust-toolchain.toml` pins `nightly-2026-12-16`. The Windows build is
+  `cargo build --release -p svpflow1 -p svpflow2 -p svpflow-capi` (CI adds
+  `x86-64-v3`, static CRT, LTO). Pin a commit, record hashes, and build in
+  our own CI rather than trusting release binaries; a caller-supplied plugin
+  directory is not a trust boundary, since loading a DLL is code execution.
+- The boundary is CPU planar YUV (420/444, 8/10/16-bit) through an indexed
+  `osvp_read` callback, with a fixed `fps_num/fps_den` and `num_frames` at
+  clip creation. There is no D3D11 texture input. Requests are clamped to
+  `[0, num_frames-1]`; a failed read fails the frame; there is no gap or
+  drop handling in capi, so the host must resample irregular WGC timestamps
+  onto a constant-rate grid and duplicate the last frame on underrun.
+  `osvp_get_frame_step` only drives prefetch; call it sequentially from a
+  dedicated pull thread, never from the capture callback. Algorithmic
+  lookahead is about one source frame (sometimes two), so bounded latency
+  is plausible but unproven. Chunked clips (recreate every few seconds) are
+  the fallback if a huge declared frame count misbehaves.
+- The author's `interpolini` is the best reference for this exact pattern:
+  it `libloading`-loads `open_svpflow.dll` and wraps `osvp_source` with a
+  ring-buffer reader. It is GPL-3.0, so reimplement the pattern, do not copy
+  its wrapper. `smoothie-rs` is likewise GPL-3.0 and offline-only.
+- The user's successful PotPlayer + AviSynth+ test is valuable evidence
+  about output quality in a frameserver. It is not evidence about the
+  C-API live-capture path, measured copies, or latency. Do not assume a
+  direct C interface beats a frameserver until both are measured.
+
+### NeuralScreen: concepts yes, code and architecture no
+
+- Licence re-confirmed: PolyForm Strict 1.0.0. Noncommercial use is allowed;
+  copying, modifying, distributing, or building new works requires the
+  author's permission. Bundled `nvngx_dlssnr.dll` / `nvngx_dlssg.dll` are
+  NVIDIA property, outside that licence (its notices identify one NR build
+  as leaked/non-public). Independent implementation from concepts is the
+  only usable route without permission.
+- Actual design: two processes (Python client for settings, guides, menu;
+  native C++ worker owning D3D12, capture, NGX, and the overlay window),
+  talking over a stdin/stdout binary protocol. Capture is Desktop
+  Duplication for a monitor or WGC `CreateForWindow` for one window, both
+  handed downstream as `ID3D11Texture2D`, then a cross-device shared texture
+  plus shared fence into D3D12. The worker presents into its own borderless
+  topmost overlay; a separate Python HUD layer takes input only while the
+  menu is open. Window mode relies on WGC not seeing the overlay, while
+  fullscreen mode needs `WDA_EXCLUDEFROMCAPTURE`, whose side effect is that
+  external capture needs Spout2.
+- Frame generation feeds estimated motion (NVOFA by default, CPU DIS
+  fallback) and a flat depth plane into NGX, so its quality ceiling without
+  engine depth/motion is inherent. Its README compatibility table still
+  reports RTX 20 as a known failure for both neural rendering and frame
+  generation, and RTX 30 frame generation as a known failure below Ada.
+- Worth adopting as ideas (already noted in `ARCHITECTURE.md`): bounded
+  presenter queue dropping late work, still-hold and scene-cut resets,
+  in-place resize/re-target, and a synthetic-frame capability probe that
+  gates backends on an explicit create result. Its process split, D3D12
+  ownership, and shared-texture bridge solve problems we do not yet have;
+  adopting them now would be premature complexity, and on this hybrid
+  laptop the adapter question matters more than the API choice.
+
+### DLSS Unlocked: not a route to video interpolation on this hardware
+
+- It is a packaging/installer repo around OptiScaler and companions. It
+  installs a proxy DLL (`dxgi.dll` / `version.dll` / `winmm.dll`) plus
+  `OptiScaler.ini` and patched `nvngx_dlssnr.dll` into a **game's** exe
+  folder. Its own requirements are a DX12 game that natively supports DLSS
+  upscaling and frame generation (and native MFG support for multi-frame).
+  It contains no capture, decode, or standalone generation API, and cannot
+  act on a captured window, browser, or video file.
+- RTX 20 claims rest on the bundled `dlssg_sm86` unlocker (kernels extracted
+  and recompiled for SM86/SM75) and an unmodified `nvngx_dlssg.dll`, with no
+  2070 Super-specific evidence found in the files read.
+- Supply chain is the blocker as well as scope: `build-optiscaler.ps1`
+  downloads a patched `nvngx_dlssnr.dll` from a personal Dropbox link and
+  another DLL from `files.catbox.moe` with no hash or signature check (only
+  the SM86 SR/RR payloads are hash-checked). The repo itself warns against
+  multiplayer/anti-cheat titles. Its MIT file covers only the wrapper; the
+  NVIDIA binaries remain proprietary and non-redistributable. Verdict:
+  exclude it. The legitimate research direction it points to (own
+  Streamline/NGX host with estimated motion) still fails on RTX 20 per
+  NeuralScreen's table and NVIDIA's support matrix, so it is not the next
+  step either. FRUC remains the documented Turing-capable NVIDIA path.
