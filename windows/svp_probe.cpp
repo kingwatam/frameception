@@ -219,7 +219,7 @@ bool Api::load(std::wstring const& dir, std::string& error) {
     frame_free = reinterpret_cast<FrameFreeFn>(proc("osvp_frame_free"));
     gpu_info = reinterpret_cast<GpuInfoFn>(proc("osvp_gpu_info"));
     set_threads = reinterpret_cast<SetThreadsFn>(proc("osvp_set_threads"));
-    error = reinterpret_cast<ErrorFn>(proc("osvp_error"));
+    this->error = reinterpret_cast<ErrorFn>(proc("osvp_error"));
     error_callback = reinterpret_cast<ErrorCallbackFn>(proc("osvp_error_callback"));
     clip_set_end = reinterpret_cast<ClipSetEndFn>(proc("osvp_clip_set_end"));
     if (!create || !destroy || !source || !smooth_fps || !clip_info || !clip_free ||
