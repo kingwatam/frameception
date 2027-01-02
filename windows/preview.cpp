@@ -17,6 +17,7 @@
 #include <winrt/Windows.Graphics.DirectX.Direct3D11.h>
 
 #include "motion_doubler.h"
+#include "svp_probe.h"
 #include "window_picker.h"
 
 #include <algorithm>
@@ -500,9 +501,19 @@ void run_preview(frameception::WindowSelection const& selection, bool trace) {
 
 int wmain(int argc, wchar_t** argv) {
     bool trace = false;
+    if (argc >= 2 && std::wstring(argv[1]) == L"--svp-probe") {
+        std::wstring dir = argc >= 3 ? argv[2] : L"";
+        try {
+            return frameception::run_svp_probe(dir);
+        } catch (std::exception const& error) {
+            std::wcerr << L"Probe error: " << error.what() << L'\n';
+            return 1;
+        }
+    }
     if (argc == 2 && std::wstring(argv[1]) == L"--trace") trace = true;
     else if (argc != 1) {
-        std::wcerr << L"Usage: frameception_preview.exe [--trace]\n";
+        std::wcerr << L"Usage: frameception_preview.exe [--trace]\n"
+                   << L"   or: frameception_preview.exe --svp-probe [plugin-dir]\n";
         return 2;
     }
     try {

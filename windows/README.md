@@ -81,6 +81,22 @@ These are present
 attempts, not frames confirmed as displayed. The console prints cumulative
 counters every two seconds.
 
+## open-svpflow probe
+
+`frameception_preview.exe --svp-probe [plugin-dir]` tests the open-svpflow
+C API without capture: synthetic 640x360 frames move at 30 fps (CPU YUV420,
+GPU off) into a ring buffer, and the probe pulls twice as many output frames
+through `osvp_get_frame_step`, reporting distinct outputs and latency. It
+loads `open_svpflow.dll` from the given directory, else beside the
+executable, else in a `svp` subfolder; `svpflow1_vs.dll` and
+`svpflow2_vs.dll` must be in the same folder. Build those DLLs with the
+workflow template at `open-svpflow.workflow.yml` (copy it to
+`.github/workflows/open-svpflow.yml`), then extract the
+`open-svpflow-plugins` artifact beside the preview executable. `PROBE OK`
+means the indexed pull model sustained bounded live latency in this test;
+it does not yet prove WGC capture integration, 1080p performance, or GPU
+mode. Paste the probe output (it contains no window titles) to report.
+
 For an optional timing trace, select **Pass-through** in the picker:
 
 ```powershell

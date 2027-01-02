@@ -10,9 +10,11 @@
    manually. Record commit and DLL hashes. Do not use release binaries
    or the supplied SVP DLLs. See `SECURITY.md`.
 3. Run one bounded feasibility probe on the laptop before any overhaul:
-   synthetic moving content pushed at a fixed 30 or 60 fps into a
-   constant-rate ring buffer; a dedicated pull thread calls
-   `osvp_get_frame_step` for 2x output; underrun duplicates the last frame.
+   synthetic moving content pushed at a fixed 30 fps into a constant-rate
+   ring buffer; a dedicated pull thread calls `osvp_get_frame_step` for 2x
+   output; underrun duplicates the last frame. A first version exists as
+   `frameception_preview.exe --svp-probe [plugin-dir]` (640x360, CPU): it
+   still needs a Windows build and a laptop run with the step-2 DLLs.
    Measure first-output latency, callback indices and repeats, requested
    lookahead, queue depth, conversion cost, memory growth, and sustained
    output cadence, including one capture interruption and restart. Success

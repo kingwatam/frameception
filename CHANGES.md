@@ -68,3 +68,10 @@
   DLSS-NR on Turing is blocked legitimately (signed runtime refuses below
   Blackwell; leaked/patched runtimes excluded). Added a GitHub Actions
   template to build the pinned open-svpflow DLLs.
+- Implemented a first open-svpflow feasibility probe as
+  `frameception_preview.exe --svp-probe`: synthetic 640x360 frames at
+  30 fps through a ring-buffer read callback, 2x pull, latency/distinct
+  metrics. Reviewed by a free worker sub-agent (one queue-wait logic bug
+  and missing includes found and fixed); a ChatGPT consult timed out
+  repeatedly and is outstanding. Needs a Windows build and a laptop run
+  with source-built plugin DLLs.

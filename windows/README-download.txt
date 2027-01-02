@@ -34,6 +34,15 @@ and a Direct3D 11-capable graphics adapter. The GitHub build requests static
 linking of the Visual C++ runtime; its behaviour on a clean computer has not
 been verified. You do not need Visual Studio to run a successful build.
 
+Optional open-svpflow probe: if you also downloaded the
+open-svpflow-plugins artifact, extract its three DLLs beside
+frameception_preview.exe (or into a subfolder named svp), then run:
+
+  frameception_preview.exe --svp-probe
+
+It feeds synthetic moving frames through the real open-svpflow C API and
+prints latency/distinct-frame metrics. It does not capture a window.
+
 For an optional timing trace, open the extracted folder in File Explorer,
 type powershell in its address bar, and press Enter. Run:
 
